@@ -20,7 +20,7 @@
            [class.node-selected]="selectedNodeId() === node.id"
            (click)="onClick(node)"
            (contextmenu)="onContextMenu($event, node)">
-        <mat-icon>memory</mat-icon>
+        <mat-icon>folder_open</mat-icon>
         <div class="single-node-item--inner">
           {{node.name}}
         </div>
@@ -59,7 +59,7 @@
             {{tree.isExpanded(node) ? 'expand_more' : 'chevron_right'}}
           </mat-icon>
         </button>
-        <mat-icon>memory</mat-icon>
+        <mat-icon>folder_open</mat-icon>
         <div class="single-node-item--inner">
           {{node.name}}
         </div>
