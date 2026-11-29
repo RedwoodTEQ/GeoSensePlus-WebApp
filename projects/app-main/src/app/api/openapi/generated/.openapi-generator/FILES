@@ -17,9 +17,13 @@ model/add-group-request-parent-id.ts
 model/add-group-request.ts
 model/add-points-request.ts
 model/api-influx-metric-unit-range-get-range-parameter.ts
+model/data-channel.ts
+model/data-point-scalar-value.ts
+model/data-point.ts
 model/models.ts
 model/move-group-request.ts
 model/move-points-request.ts
+model/point-group.ts
 model/point-model-ofdouble-fields-value.ts
 model/point-model-ofdouble.ts
 param.ts
