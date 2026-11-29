@@ -23,8 +23,9 @@ export interface DirectoryDataPoint {
 }
 
 /**
- * A group node. `GET /api/point-groups/{id}/subtree` returns
- * `DirectoryGroup[]` — the subtree rooted at the requested group.
+ * A group node. `GET /api/point-groups/{id}` returns `DirectoryGroup[]` —
+ * a single-element array holding the tree rooted at that group — while
+ * `GET /api/point-groups` (id omitted) returns every root group tree.
  */
 export interface DirectoryGroup {
   id: number;

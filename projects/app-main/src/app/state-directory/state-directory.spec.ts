@@ -25,8 +25,8 @@ describe('StateDirectory', () => {
     httpMock = TestBed.inject(HttpTestingController);
     component = fixture.componentInstance;
     // detectChanges() triggers ngAfterViewInit -> setNewData() -> loadData()
-    // -> StateDirectoryHttpService.getSubtree(1)
-    // -> GET /api/point-groups/1/subtree
+    // -> StateDirectoryHttpService.getGroupTree(ROOT_GROUP_ID = null)
+    // -> GET /api/point-groups (id omitted -> every root group tree)
     fixture.detectChanges();
   });
 
@@ -35,13 +35,13 @@ describe('StateDirectory', () => {
   });
 
   it('should create', () => {
-    const req = httpMock.expectOne('/api/point-groups/1/subtree');
-    req.flush([]); // empty subtree -> empty tree
+    const req = httpMock.expectOne('/api/point-groups');
+    req.flush([]); // empty forest -> empty tree
     expect(component).toBeTruthy();
   });
 
-  it('maps the subtree payload to tree nodes (data points become leaves)', async () => {
-    const req = httpMock.expectOne('/api/point-groups/1/subtree');
+  it('maps the forest payload to tree nodes (data points become leaves)', async () => {
+    const req = httpMock.expectOne('/api/point-groups');
     req.flush([
       {
         id: 1,

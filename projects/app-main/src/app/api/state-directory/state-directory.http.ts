@@ -1,9 +1,9 @@
 import { Injectable, inject, signal, computed } from '@angular/core';
-import { HttpErrorResponse } from '@angular/common/http';
+import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { catchError, tap, throwError } from 'rxjs';
 
-import { AddGroupRequest, PointGroupsService } from '../openapi/generated';
+import { AddGroupRequest, BASE_PATH, Configuration, PointGroupsService } from '../openapi/generated';
 import { DirectoryGroup } from './directory.models';
 
 /**
@@ -20,39 +20,57 @@ import { DirectoryGroup } from './directory.models';
 })
 export class StateDirectoryHttpService {
   private readonly pointGroupsApi = inject(PointGroupsService);
+  private readonly httpClient = inject(HttpClient);
+  private readonly configuration = inject(Configuration, { optional: true });
+  private readonly basePathToken = inject(BASE_PATH, { optional: true });
 
   // Signals for reactive state management
-  private readonly _subtree = signal<DirectoryGroup[]>([]);
+  private readonly _trees = signal<DirectoryGroup[]>([]);
   private readonly _loading = signal(false);
   private readonly _error = signal<string | null>(null);
 
   // Public computed signals
-  readonly subtree = this._subtree.asReadonly();
+  readonly trees = this._trees.asReadonly();
   readonly loading = this._loading.asReadonly();
   readonly error = this._error.asReadonly();
   readonly hasError = computed(() => this._error() !== null);
 
   /**
-   * Get the subtree rooted at a group.
-   * GET /api/point-groups/{id}/subtree
+   * Get group trees.
+   * GET /api/point-groups/{id} — or GET /api/point-groups when id is null.
    *
-   * The UNS tree has a single root group (id 1); the server returns `[]`
-   * when the id is unknown.
+   * With an id the server answers with a single-element array holding that
+   * group's nested tree; with null the id segment is omitted and every
+   * root group tree is returned (the forest).
+   *
+   * The generated client cannot make the omitted-id call — Swashbuckle
+   * documents the backend's optional `{id?}` route parameter as required,
+   * so `apiPointGroupsIdGet` throws on null — hence the raw HttpClient
+   * fallback on the same base path.
    */
-  getSubtree(id: number): Observable<DirectoryGroup[]> {
+  getGroupTree(id: number | null): Observable<DirectoryGroup[]> {
     this._loading.set(true);
     this._error.set(null);
 
-    return this.pointGroupsApi.apiPointGroupsIdSubtreeGet({ id }).pipe(
-      tap(subtree => {
-        this._subtree.set(subtree ?? []);
+    const request$: Observable<DirectoryGroup[]> = id === null
+      ? this.httpClient.get<DirectoryGroup[]>(`${this.basePath}/api/point-groups`)
+      : this.pointGroupsApi.apiPointGroupsIdGet({ id });
+
+    return request$.pipe(
+      tap(trees => {
+        this._trees.set(trees ?? []);
         this._loading.set(false);
       }),
       catchError((error: HttpErrorResponse) => {
-        this.handleError(error, 'Failed to load directory subtree');
+        this.handleError(error, 'Failed to load group trees');
         return throwError(() => error);
       })
     );
+  }
+
+  /** Base path resolved like the generated services resolve theirs. */
+  private get basePath(): string {
+    return this.configuration?.basePath ?? this.basePathToken ?? '';
   }
 
   /**
@@ -79,7 +97,7 @@ export class StateDirectoryHttpService {
    * Clear current state (used for error recovery)
    */
   clearState() {
-    this._subtree.set([]);
+    this._trees.set([]);
     this._error.set(null);
     this._loading.set(false);
   }

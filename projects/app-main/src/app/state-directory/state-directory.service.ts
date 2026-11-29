@@ -3,8 +3,11 @@ import { NodeData } from '@geosense-plus/lib-ui';
 import { firstValueFrom } from 'rxjs';
 import { StateDirectoryHttpService, DirectoryGroup } from '../api';
 
-/** The UNS tree has a single root group, id 1. */
-const ROOT_GROUP_ID = 1;
+/**
+ * Id of the group to root the tree at. `null` omits the id and the server
+ * returns every root group tree (the forest).
+ */
+export const ROOT_GROUP_ID: number | null = null;
 
 /**
  * Map the API model (DirectoryGroup) to the tree's NodeData. Sub-groups
@@ -47,16 +50,18 @@ export class StateDirectoryService {
   }
 
   /**
-   * Load the tree from the API (GET /api/point-groups/1/subtree),
-   * mapping the DirectoryGroup subtree to NodeData. Guarded by isLoaded so
-   * it only fetches once until refresh/clear resets it.
+   * Load the tree from the API — GET /api/point-groups/{ROOT_GROUP_ID},
+   * or GET /api/point-groups when it is null (every root group tree) —
+   * mapping each root DirectoryGroup (with its nested subtree) to
+   * NodeData. Guarded by isLoaded so it only fetches once until
+   * refresh/clear resets it.
    */
   async loadData(): Promise<void> {
     if (this.isLoaded()) return;
 
     try {
-      const subtree = await firstValueFrom(this.httpService.getSubtree(ROOT_GROUP_ID));
-      this.treeData = subtree.map((g) => toNodeData(g, this.expandedIds));
+      const trees = await firstValueFrom(this.httpService.getGroupTree(ROOT_GROUP_ID));
+      this.treeData = trees.map((g) => toNodeData(g, this.expandedIds));
     } catch (err) {
       console.error('StateDirectoryService.loadData failed', err);
       this.treeData = [];

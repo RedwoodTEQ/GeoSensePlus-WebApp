@@ -15,8 +15,13 @@ import { db, findGroup, makeGroup, nextId } from './mock-db';
 const BASE = '/api/point-groups';
 
 export const handlers = [
-  // GET subtree — the real server returns [] for unknown ids
-  http.get(`${BASE}/:id/subtree`, ({ params }) => {
+  // GET forest — the id segment omitted, so the server returns every root
+  // group tree
+  http.get(`${BASE}`, () => HttpResponse.json(db.tree)),
+
+  // GET tree — a single-element array holding the group's tree; the real
+  // server answers 200 with [] for unknown ids
+  http.get(`${BASE}/:id`, ({ params }) => {
     const found = findGroup(Number(params['id']));
     return HttpResponse.json(found ? [found] : []);
   }),
