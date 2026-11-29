@@ -8,14 +8,14 @@
  * Do not edit the class manually.
  */
 import { DataChannel } from './data-channel';
-import { DataPointScalarValue } from './data-point-scalar-value';
+import { CreatePointRequestScalarValue } from './create-point-request-scalar-value';
 import { ApiInfluxMetricUnitRangeGetRangeParameter } from './api-influx-metric-unit-range-get-range-parameter';
 
 
 export interface DataPoint { 
     dataChannels?: Array<DataChannel> | null;
     parentId: ApiInfluxMetricUnitRangeGetRangeParameter;
-    scalarValue?: DataPointScalarValue | null;
+    scalarValue?: CreatePointRequestScalarValue | null;
     id?: ApiInfluxMetricUnitRangeGetRangeParameter;
     name?: string | null;
     description?: string | null;
