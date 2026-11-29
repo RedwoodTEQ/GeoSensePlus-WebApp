@@ -40,6 +40,23 @@ describe('StateDirectory', () => {
     expect(component).toBeTruthy();
   });
 
+  it('shows the point list in the right pane when a node is clicked', async () => {
+    const req = httpMock.expectOne('/api/point-groups');
+    req.flush([]);
+    await fixture.whenStable();
+
+    // no node selected yet -> hint only, no point-list instantiated
+    expect(fixture.nativeElement.querySelector('app-point-list')).toBeNull();
+
+    component.onNodeClicked({ id: 2, name: 'Child', isExpanded: false });
+    fixture.detectChanges();
+
+    // the clicked node's id becomes the groupId -> points are fetched
+    expect(fixture.nativeElement.querySelector('app-point-list')).not.toBeNull();
+    const pointsReq = httpMock.expectOne('/api/point-groups/2/points');
+    pointsReq.flush([]);
+  });
+
   it('maps the forest payload to a node hierarchy', async () => {
     const req = httpMock.expectOne('/api/point-groups');
     req.flush([

@@ -6,4 +6,5 @@
  * extracted into a standalone `lib-sdk` project, this barrel becomes its
  * public entry point.
  */
+export * from './point-list/point-list.http';
 export * from './state-directory/state-directory.http';

@@ -13,14 +13,9 @@ And also can use div.vertical-split-container to add a debug border.
   // border-bottom: 5px solid rgb(107, 34, 64);  // for_debug
 }
 
-.node-json-pane {
+.point-pane {
   height: 100%;
   overflow: auto;
-
-  pre {
-    margin: 0;
-    padding: 8px;
-  }
 
   .hint {
     padding: 8px;

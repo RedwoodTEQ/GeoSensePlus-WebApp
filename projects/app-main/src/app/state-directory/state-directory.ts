@@ -1,11 +1,11 @@
 import { AfterViewInit, Component, ViewChild, inject, signal } from '@angular/core';
-import { JsonPipe } from '@angular/common';
 import { VerticalSplit, NestedTree1, NodeData, TreeMenuEvent } from "@geosense-plus/lib-ui";
 import { StateDirectoryService } from './state-directory.service';
+import { PointList } from '../point-list/point-list';
 
 @Component({
   selector: 'app-state-directory',
-  imports: [ VerticalSplit, NestedTree1, JsonPipe ],
+  imports: [ VerticalSplit, NestedTree1, PointList ],
   templateUrl: './state-directory.html',
   styleUrl: './state-directory.scss'
 })
@@ -18,10 +18,12 @@ export class StateDirectory implements AfterViewInit {
 
   @ViewChild('tree1') tree1: NestedTree1 | undefined;
 
-  // the node clicked in the tree; its JSON is shown in the right pane
+  // the node clicked in the tree; the right pane lists its points
+  // (the node's JSON itself goes to the browser console)
   selectedNode = signal<NodeData | null>(null);
 
   onNodeClicked(nodeData: NodeData){
+    console.log('[state-directory] node clicked:', nodeData);
     this.selectedNode.set(nodeData);
   }
 
