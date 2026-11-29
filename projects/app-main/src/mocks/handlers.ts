@@ -4,9 +4,8 @@ import { db, findGroup, makeGroup, nextId } from './mock-db';
 
 /**
  * MSW request handlers mirroring the generated OpenAPI PointGroupsService
- * endpoints. Requests are typed with the generated request models
- * (AddGroupRequest, …); response payloads follow the contracts in
- * `app/api/state-directory/directory.models.ts`.
+ * endpoints. Requests and responses are typed with the generated models
+ * (AddGroupRequest, PointGroup, …).
  *
  * These intercept the same URLs the app calls against the real server, so
  * flipping `useMocks` in `environments/environment.ts` switches the data
@@ -37,7 +36,7 @@ export const handlers = [
       );
     }
 
-    const created = makeGroup(nextId(), body.name ?? 'unnamed', parent.id);
+    const created = makeGroup(nextId(), body.name ?? 'unnamed', Number(parent.id));
     parent.children.push(created);
     return HttpResponse.json(created, { status: 201 });
   }),

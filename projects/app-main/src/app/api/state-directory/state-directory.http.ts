@@ -3,8 +3,7 @@ import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { catchError, tap, throwError } from 'rxjs';
 
-import { AddGroupRequest, BASE_PATH, Configuration, PointGroupsService } from '../openapi/generated';
-import { DirectoryGroup } from './directory.models';
+import { AddGroupRequest, BASE_PATH, Configuration, PointGroup, PointGroupsService } from '../openapi/generated';
 
 /**
  * Façade over the generated OpenAPI `PointGroupsService`.
@@ -25,7 +24,7 @@ export class StateDirectoryHttpService {
   private readonly basePathToken = inject(BASE_PATH, { optional: true });
 
   // Signals for reactive state management
-  private readonly _trees = signal<DirectoryGroup[]>([]);
+  private readonly _trees = signal<PointGroup[]>([]);
   private readonly _loading = signal(false);
   private readonly _error = signal<string | null>(null);
 
@@ -41,19 +40,21 @@ export class StateDirectoryHttpService {
    *
    * With an id the server answers with a single-element array holding that
    * group's nested tree; with null the id segment is omitted and every
-   * root group tree is returned (the forest).
+   * root group tree is returned (the forest). The payload carries groups
+   * only — the server [JsonIgnore]s data points on group-tree requests;
+   * they live behind /api/data-points.
    *
    * The generated client cannot make the omitted-id call — Swashbuckle
    * documents the backend's optional `{id?}` route parameter as required,
    * so `apiPointGroupsIdGet` throws on null — hence the raw HttpClient
    * fallback on the same base path.
    */
-  getGroupTree(id: number | null): Observable<DirectoryGroup[]> {
+  getGroupTree(id: number | null): Observable<PointGroup[]> {
     this._loading.set(true);
     this._error.set(null);
 
-    const request$: Observable<DirectoryGroup[]> = id === null
-      ? this.httpClient.get<DirectoryGroup[]>(`${this.basePath}/api/point-groups`)
+    const request$: Observable<PointGroup[]> = id === null
+      ? this.httpClient.get<PointGroup[]>(`${this.basePath}/api/point-groups`)
       : this.pointGroupsApi.apiPointGroupsIdGet({ id });
 
     return request$.pipe(
@@ -78,7 +79,7 @@ export class StateDirectoryHttpService {
    * created group (including its server-assigned id).
    * POST /api/point-groups
    */
-  addGroup(request: AddGroupRequest): Observable<DirectoryGroup> {
+  addGroup(request: AddGroupRequest): Observable<PointGroup> {
     this._loading.set(true);
     this._error.set(null);
 

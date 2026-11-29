@@ -40,7 +40,7 @@ describe('StateDirectory', () => {
     expect(component).toBeTruthy();
   });
 
-  it('maps the forest payload to tree nodes (data points become leaves)', async () => {
+  it('maps the forest payload to a node hierarchy', async () => {
     const req = httpMock.expectOne('/api/point-groups');
     req.flush([
       {
@@ -54,15 +54,13 @@ describe('StateDirectory', () => {
             name: 'Child',
             parentId: 1,
             description: null,
-            children: [],
-            dataPoints: [
+            children: [
               {
-                id: 10,
-                name: 'TestPoint',
+                id: 3,
+                name: 'GrandChild',
                 parentId: 2,
                 description: null,
-                dataChannels: [],
-                scalarValue: null,
+                children: [],
                 createdAt: EPOCH,
                 updatedAt: EPOCH,
                 isDeleted: false,
@@ -73,7 +71,6 @@ describe('StateDirectory', () => {
             isDeleted: false,
           },
         ],
-        dataPoints: [],
         createdAt: EPOCH,
         updatedAt: EPOCH,
         isDeleted: false,
@@ -85,10 +82,10 @@ describe('StateDirectory', () => {
     expect(tree.length).toBe(1);
     expect(tree[0].id).toBe(1);
     expect(tree[0].name).toBe('Root');
-    // sub-groups come first, then the group's own data points as leaf nodes
+    // sub-groups become child nodes; a childless group is a leaf
     expect(tree[0].children?.map((n) => n.name)).toEqual(['Child']);
     expect(tree[0].children?.[0].id).toBe(2);
-    expect(tree[0].children?.[0].children?.map((n) => n.name)).toEqual(['TestPoint']);
+    expect(tree[0].children?.[0].children?.map((n) => n.name)).toEqual(['GrandChild']);
     expect(tree[0].children?.[0].children?.[0].children).toBeUndefined();
   });
 });

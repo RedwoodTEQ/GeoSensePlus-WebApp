@@ -1,7 +1,8 @@
 import { Injectable, signal, inject } from '@angular/core';
 import { NodeData } from '@geosense-plus/lib-ui';
 import { firstValueFrom } from 'rxjs';
-import { StateDirectoryHttpService, DirectoryGroup } from '../api';
+import { StateDirectoryHttpService } from '../api';
+import type { PointGroup } from '../api/openapi/generated';
 
 /**
  * Id of the group to root the tree at. `null` omits the id and the server
@@ -10,21 +11,23 @@ import { StateDirectoryHttpService, DirectoryGroup } from '../api';
 export const ROOT_GROUP_ID: number | null = null;
 
 /**
- * Map the API model (DirectoryGroup) to the tree's NodeData. Sub-groups
- * become child nodes; data points become leaf nodes so they still appear
- * in the tree. Expansion is client-side state (the server does not track
- * it), so `expandedIds` survives re-fetches.
+ * Map the API model (PointGroup) to the tree's NodeData; sub-groups become
+ * child nodes. The tree payload carries groups only — the server
+ * [JsonIgnore]s data points on group-tree requests — and expansion is
+ * client-side state (the server does not track it), so `expandedIds`
+ * survives re-fetches.
+ *
+ * `Number()`/`?? ''` coerce the generated model's loose types (id is an
+ * int-or-string anyOf artifact, name is nullable) to NodeData's.
  */
-function toNodeData(group: DirectoryGroup, expandedIds: ReadonlySet<number>): NodeData {
+function toNodeData(group: PointGroup, expandedIds: ReadonlySet<number>): NodeData {
+  const id = Number(group.id);
   const children: NodeData[] = (group.children ?? []).map((g) => toNodeData(g, expandedIds));
-  children.push(
-    ...(group.dataPoints ?? []).map((p) => ({ id: p.id, name: p.name, isExpanded: false })),
-  );
 
   return {
-    id: group.id,
-    name: group.name,
-    isExpanded: expandedIds.has(group.id),
+    id,
+    name: group.name ?? '',
+    isExpanded: expandedIds.has(id),
     children: children.length ? children : undefined,
   };
 }
@@ -52,7 +55,7 @@ export class StateDirectoryService {
   /**
    * Load the tree from the API — GET /api/point-groups/{ROOT_GROUP_ID},
    * or GET /api/point-groups when it is null (every root group tree) —
-   * mapping each root DirectoryGroup (with its nested subtree) to
+   * mapping each root PointGroup (with its nested subtree) to
    * NodeData. Guarded by isLoaded so it only fetches once until
    * refresh/clear resets it.
    */

@@ -1,4 +1,4 @@
-import type { DirectoryDataPoint, DirectoryGroup } from '../app/api/state-directory/directory.models';
+import type { PointGroup } from '../app/api/openapi/generated';
 
 /**
  * In-memory mock database backing the Directory (UNS) API handlers.
@@ -8,49 +8,43 @@ import type { DirectoryDataPoint, DirectoryGroup } from '../app/api/state-direct
  *
  * Seeded to mirror the live .NET backend's payload exactly (field names,
  * nulls, the 0001-01-01 epoch timestamps) with stable ids and fixed names
- * (no random suffixes) so refresh and CRUD behave deterministically.
+ * (no random suffixes) so refresh and CRUD behave deterministically. Like
+ * the real PointGroup contract the tree carries groups only — data points
+ * are [JsonIgnore]d server-side and live behind /api/data-points.
  */
 
 /** .NET's default DateTime, as serialized by the real server. */
 const EPOCH = '0001-01-01T00:00:00+00:00';
 
-function point(id: number, name: string, parentId: number): DirectoryDataPoint {
-  return {
-    id,
-    name,
-    parentId,
-    description: null,
-    dataChannels: [],
-    scalarValue: null,
-    createdAt: EPOCH,
-    updatedAt: EPOCH,
-    isDeleted: false,
-  };
+/**
+ * A group as stored in the mock db: same as the generated PointGroup, but
+ * with the children array guaranteed (the nullable generated type would
+ * force null checks on every mutation).
+ */
+export interface MockGroup extends PointGroup {
+  children: MockGroup[];
 }
 
 /** Factory used by both the seed and the POST /group handler. */
-export function makeGroup(id: number, name: string, parentId: number | null): DirectoryGroup {
+export function makeGroup(id: number, name: string, parentId: number | null): MockGroup {
   return {
     id,
     name,
     parentId,
     description: null,
     children: [],
-    dataPoints: [],
     createdAt: EPOCH,
     updatedAt: EPOCH,
     isDeleted: false,
   };
 }
 
-function seedTree(): DirectoryGroup[] {
+function seedTree(): MockGroup[] {
   const root = makeGroup(1, 'Root', null);
   const child = makeGroup(2, 'Child', 1);
-  child.dataPoints.push(point(1, 'TestPoint', 2));
 
   const areaA = makeGroup(3, 'Area-A', 1);
   const line1 = makeGroup(4, 'Line-1', 3);
-  line1.dataPoints.push(point(2, 'Temperature', 4), point(3, 'Pressure', 4));
   areaA.children.push(line1);
 
   root.children.push(child, areaA);
@@ -68,8 +62,8 @@ export function nextId(): number {
 }
 
 /** Find a group anywhere in the tree (deep) by id. */
-export function findGroup(id: number): DirectoryGroup | undefined {
-  const walk = (nodes: DirectoryGroup[]): DirectoryGroup | undefined => {
+export function findGroup(id: number): MockGroup | undefined {
+  const walk = (nodes: MockGroup[]): MockGroup | undefined => {
     for (const node of nodes) {
       if (node.id === id) return node;
       const found = walk(node.children);
