@@ -23,4 +23,13 @@
     text-align: left;
     white-space: nowrap;
   }
+
+  // clicking a row navigates to the data point page
+  tr.mat-mdc-row.point-row {
+    cursor: pointer;
+
+    &:hover {
+      background-color: var(--mat-sys-surface-container-high);
+    }
+  }
 }

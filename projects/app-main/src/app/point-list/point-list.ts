@@ -1,5 +1,6 @@
 import { Component, effect, inject, input } from '@angular/core';
 import { DatePipe, JsonPipe } from '@angular/common';
+import { RouterLink } from '@angular/router';
 import { MatTableModule } from '@angular/material/table';
 import { firstValueFrom } from 'rxjs';
 
@@ -7,7 +8,7 @@ import { PointListHttpService } from '../api/point-list/point-list.http';
 
 @Component({
   selector: 'app-point-list',
-  imports: [ MatTableModule, JsonPipe, DatePipe ],
+  imports: [ MatTableModule, JsonPipe, DatePipe, RouterLink ],
   templateUrl: './point-list.html',
   styleUrl: './point-list.scss'
 })

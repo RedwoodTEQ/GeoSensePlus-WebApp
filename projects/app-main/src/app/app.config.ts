@@ -1,5 +1,5 @@
 import { ApplicationConfig, provideBrowserGlobalErrorListeners, provideZoneChangeDetection } from '@angular/core';
-import { provideRouter } from '@angular/router';
+import { provideRouter, withComponentInputBinding } from '@angular/router';
 import { provideHttpClient, withFetch } from '@angular/common/http';
 
 import { routes } from './app.routes';
@@ -9,7 +9,9 @@ export const appConfig: ApplicationConfig = {
   providers: [
     provideBrowserGlobalErrorListeners(),
     provideZoneChangeDetection({ eventCoalescing: true }),
-    provideRouter(routes),
+    // withComponentInputBinding lets routed components receive route
+    // parameters (e.g. :id) as inputs
+    provideRouter(routes, withComponentInputBinding()),
     provideHttpClient(withFetch()),
     // Same-origin base for the generated client: requests go to /api/... and
     // the dev-server proxy forwards them to the .NET backend (avoids CORS).

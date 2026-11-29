@@ -1,1 +1,54 @@
-<p>data-point-page works!</p>
+<a routerLink="/state-directory" class="back-link">&larr; Back to State Directory</a>
+
+@if (loading()) {
+  <p class="status">Loading point…</p>
+} @else if (hasError()) {
+  <p class="status error">{{ error() }}</p>
+} @else {
+  @if (point(); as p) {
+    <h1 class="title">
+      {{ pointModel().name || 'Data point' }}
+      <span class="title-id">#{{ p.id }}</span>
+    </h1>
+
+    <section class="card">
+      <h2 class="card-title">Edit</h2>
+
+      <div class="form-fields">
+        <mat-form-field>
+          <mat-label>name</mat-label>
+          <input matInput [value]="pointModel().name" (input)="setField('name', $event)" />
+        </mat-form-field>
+
+        <mat-form-field>
+          <mat-label>description</mat-label>
+          <textarea matInput [value]="pointModel().description" (input)="setField('description', $event)"></textarea>
+        </mat-form-field>
+      </div>
+
+      <div class="actions">
+        <button mat-button type="button" (click)="save()" [disabled]="!dirty() || saving()">
+          {{ saving() ? 'Saving…' : 'Save' }}
+        </button>
+        <button mat-button type="button" (click)="reset()" [disabled]="!dirty() || saving()">Reset</button>
+        @if (dirty()) {
+          <span class="hint">unsaved changes</span>
+        }
+      </div>
+    </section>
+
+    <section class="card">
+      <h2 class="card-title">Properties</h2>
+      <dl class="props">
+        <div class="prop"><dt>id</dt><dd>{{ p.id }}</dd></div>
+        <div class="prop"><dt>parent id</dt><dd>{{ p.parentId }}</dd></div>
+        <div class="prop"><dt>value</dt><dd>{{ p.scalarValue | json }}</dd></div>
+        <div class="prop"><dt>created</dt><dd>{{ p.createdAt | date:'short' }}</dd></div>
+        <div class="prop"><dt>updated</dt><dd>{{ p.updatedAt | date:'short' }}</dd></div>
+        @if (dataChannelNames()) {
+          <div class="prop"><dt>data channels</dt><dd>{{ dataChannelNames() }}</dd></div>
+        }
+      </dl>
+    </section>
+  }
+}
