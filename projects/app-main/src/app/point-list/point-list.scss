@@ -1,0 +1,26 @@
+:host {
+  display: block;
+  height: 100%;
+  overflow: auto;
+}
+
+.status {
+  margin: 0;
+  padding: 8px;
+  color: rgba(0, 0, 0, 0.56);
+
+  &.error {
+    color: #b00020; // mat error tone
+  }
+}
+
+.point-table {
+  width: 100%;
+
+  th.mat-mdc-header-cell,
+  td.mat-mdc-cell {
+    padding: 4px 8px;
+    text-align: left;
+    white-space: nowrap;
+  }
+}
