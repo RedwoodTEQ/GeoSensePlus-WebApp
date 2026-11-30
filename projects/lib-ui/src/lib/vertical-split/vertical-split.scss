@@ -5,18 +5,38 @@
 
 .page-column {
   // outline: 2px solid rgb(6, 170, 107);   // for_debugging
-  flex: 1;        /* means flex-grow: 1; flex-shrink: 1; flex-basis: 0; */
+  flex: 1 1 0;      /* right pane; the left pane's inline [style.flex] overrides this */
+  min-width: 0;     /* guard: let panes shrink below their content width */
   padding: 0px;
   box-sizing: border-box;   /* The width and heigh will include padding and border */
   overflow-y: auto;         /* Enable vertical scrolling and show the scroll bar only when necessary */
-}
-
-.page-column:first-child {
-  border-right: 1px solid #ccc;
 }
 
 .component-section {
   // outline: 3px solid rgb(27, 126, 148);   // for_debugging
   padding: 1px;
   margin: 5px;
+}
+
+/* Splitter; replaces the old .page-column:first-child border-right */
+.gutter {
+  flex: 0 0 6px;
+  cursor: col-resize;
+  background-color: #ccc;
+  touch-action: none;     /* own the gesture on touch devices */
+  user-select: none;
+
+  &:hover, &:focus-visible {
+    background-color: var(--mat-sys-primary, #1976d2);
+    outline: none;
+  }
+}
+
+.page-container.dragging {
+  cursor: col-resize;
+  user-select: none;      /* no text selection in the panes while dragging */
+
+  .gutter {
+    background-color: var(--mat-sys-primary, #1976d2);
+  }
 }

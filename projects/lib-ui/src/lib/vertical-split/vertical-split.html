@@ -1,14 +1,26 @@
-<div class="page-container">
-  <div class="page-column">
+<div class="page-container" #container [class.dragging]="dragging()">
+  <div class="page-column" [style.flex]="leftFlex()">
     <div class="component-section">
       <ng-content select="[left-pane]"></ng-content>
     </div>
   </div>
-    
+
+  <div class="gutter"
+       role="separator"
+       aria-orientation="vertical"
+       aria-label="Resize panes"
+       tabindex="0"
+       [attr.aria-valuenow]="ariaValueNow()"
+       (pointerdown)="onPointerDown($event)"
+       (pointermove)="onPointerMove($event)"
+       (pointerup)="onPointerEnd()"
+       (pointercancel)="onPointerEnd()"
+       (keydown)="onKeyDown($event)"
+       (dblclick)="resetSplit()"></div>
+
   <div class="page-column">
     <div class="component-section">
       <ng-content select="[right-pane]"></ng-content>
     </div>
   </div>
 </div>
-
