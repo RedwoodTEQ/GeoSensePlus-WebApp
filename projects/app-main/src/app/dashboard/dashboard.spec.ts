@@ -20,4 +20,18 @@ describe('Dashboard', () => {
   it('should create', () => {
     expect(component).toBeTruthy();
   });
+
+  it('renders the four KPI tiles', () => {
+    const text = (fixture.nativeElement as HTMLElement).textContent ?? '';
+    for (const label of ['Groups', 'Points', 'MQTT connections', 'Active alarms']) {
+      expect(text).toContain(label);
+    }
+  });
+
+  it('renders the chart panels', () => {
+    const text = (fixture.nativeElement as HTMLElement).textContent ?? '';
+    for (const title of ['Message throughput', 'Alarms by severity', 'Points by group', 'System health']) {
+      expect(text).toContain(title);
+    }
+  });
 });

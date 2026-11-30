@@ -1,4 +1,177 @@
+<section class="page">
+  <header class="page__head">
+    <div class="page__titles">
+      <h1 class="page__title">Dashboard</h1>
+      <p class="page__sub">Groups, points, connections and alarms across the site</p>
+    </div>
+    <span class="demo-chip">
+      <mat-icon aria-hidden="true">science</mat-icon>
+      Demo data
+    </span>
+  </header>
 
-<h1>Dashboard works!</h1>
-<lib-test1 title="Hello world from lib2!"></lib-test1>
-<lib-test2></lib-test2>
+  <div class="grid">
+    @for (k of kpis; track k.label) {
+      <article class="card kpi" [class.kpi--alarm]="k.tone === 'alarm'">
+        <div class="kpi__head">
+          <span class="kpi__icon">
+            <mat-icon aria-hidden="true">{{ k.icon }}</mat-icon>
+          </span>
+          <span class="kpi__label">{{ k.label }}</span>
+        </div>
+        <div class="kpi__row">
+          <span class="kpi__value">{{ shown(k) }}</span>
+          <svg class="kpi__spark" viewBox="0 0 96 28" preserveAspectRatio="none" aria-hidden="true">
+            <path [attr.d]="k.path" />
+          </svg>
+        </div>
+        <span
+          class="kpi__detail"
+          [class.kpi__detail--up]="k.tone === 'up'"
+          [class.kpi__detail--alarm]="k.tone === 'alarm'"
+        >
+          {{ k.detail }}
+        </span>
+      </article>
+    }
+
+    <article class="card panel throughput">
+      <header class="panel__head">
+        <div class="panel__titles">
+          <h2 class="panel__title">Message throughput</h2>
+          <p class="panel__sub">Messages per minute, last 60 minutes</p>
+        </div>
+        <span class="live"><span class="live__dot"></span>Live</span>
+      </header>
+      <div class="chart" (mousemove)="onHoverMove($event)" (mouseleave)="onHoverLeave()">
+        <div class="chart__plot">
+          <svg
+            class="chart__svg"
+            viewBox="0 0 640 180"
+            role="img"
+            [attr.aria-label]="chartAria"
+          >
+            @for (gy of gridYs; track $index) {
+              <line class="chart__gridline" x1="0" x2="640" [attr.y1]="gy" [attr.y2]="gy" />
+            }
+            <path class="chart__area" [attr.d]="chartArea" />
+            <path class="chart__line" [attr.d]="chartLine" />
+            @if (hover(); as h) {
+              <line class="chart__crosshair" [attr.x1]="h.x" [attr.x2]="h.x" y1="0" y2="180" />
+              <circle class="chart__dot" [attr.cx]="h.x" [attr.cy]="h.y" r="4.5" />
+            }
+          </svg>
+          <span class="chart__ylabel chart__ylabel--75">{{ rate75 }}</span>
+          <span class="chart__ylabel chart__ylabel--50">{{ midRate }}</span>
+          @if (hover(); as h) {
+            <div class="tip" [style.left.%]="tipLeft(h)" [style.top.%]="tipTop(h)">
+              <span class="tip__value">{{ h.value }} msgs/min</span>
+              <span class="tip__when">{{ h.minute === 0 ? 'now' : h.minute + ' min ago' }}</span>
+            </div>
+          }
+        </div>
+        <div class="chart__axis">
+          <span>60 min ago</span>
+          <span>30 min ago</span>
+          <span>Now</span>
+        </div>
+      </div>
+      <footer class="panel__stats">
+        <span>Now <b>{{ nowRate }}</b>/min</span>
+        <span>Average <b>{{ avgRate }}</b>/min</span>
+        <span>Peak <b>{{ peakRate }}</b>/min</span>
+      </footer>
+    </article>
+
+    <article class="card panel severity">
+      <header class="panel__head">
+        <div class="panel__titles">
+          <h2 class="panel__title">Alarms by severity</h2>
+          <p class="panel__sub">Currently active</p>
+        </div>
+      </header>
+      <div class="severity__body">
+        <div class="donut-wrap">
+          <svg class="donut" viewBox="0 0 140 140" role="img" [attr.aria-label]="donutAria">
+            @for (a of arcs; track a.label) {
+              <circle
+                class="donut__seg"
+                cx="70"
+                cy="70"
+                r="56"
+                [attr.stroke]="a.color"
+                [attr.stroke-dasharray]="a.dash"
+                [attr.stroke-dashoffset]="a.offset"
+              >
+                <title>{{ a.label }}: {{ a.value }}</title>
+              </circle>
+            }
+          </svg>
+          <div class="donut__center">
+            <span class="donut__num">{{ severityTotal }}</span>
+            <span class="donut__cap">active</span>
+          </div>
+        </div>
+        <ul class="legend">
+          @for (s of severity; track s.label) {
+            <li>
+              <span class="legend__swatch" [style.background]="s.color"></span>
+              <span class="legend__label">{{ s.label }}</span>
+              <span class="legend__value">{{ s.value }}</span>
+              <span class="legend__pct">{{ pct(s.value) }}%</span>
+            </li>
+          }
+        </ul>
+      </div>
+    </article>
+
+    <article class="card panel groups">
+      <header class="panel__head">
+        <div class="panel__titles">
+          <h2 class="panel__title">Points by group</h2>
+          <p class="panel__sub">Top groups by point count</p>
+        </div>
+      </header>
+      <ul class="bars">
+        @for (g of topGroups; track g.name) {
+          <li [title]="g.name + ': ' + g.points + ' points'">
+            <span class="bars__name">{{ g.name }}</span>
+            <span class="bars__track">
+              <span class="bars__fill" [style.width.%]="(g.points / maxGroupPoints) * 100"></span>
+            </span>
+            <span class="bars__value">{{ g.points }}</span>
+          </li>
+        }
+      </ul>
+    </article>
+
+    <article class="card panel system-health">
+      <header class="panel__head">
+        <div class="panel__titles">
+          <h2 class="panel__title">System health</h2>
+          <p class="panel__sub">{{ health.length }} services monitored</p>
+        </div>
+      </header>
+      <ul class="health">
+        @for (h of health; track h.name) {
+          <li [class.health__row--degraded]="h.state === 'degraded'">
+            <span class="health__dot" [class.health__dot--ok]="h.state === 'ok'"></span>
+            <span class="health__name">{{ h.name }}</span>
+            <span class="health__detail">{{ h.detail }}</span>
+            <span
+              class="health__status"
+              [class.health__status--ok]="h.state === 'ok'"
+              [class.health__status--degraded]="h.state === 'degraded'"
+            >
+              {{ h.status }}
+            </span>
+          </li>
+        }
+      </ul>
+      <footer class="panel__stats">
+        <span>{{ healthyCount }} of {{ health.length }} healthy</span>
+        <span>Updated {{ lastRefresh }}</span>
+      </footer>
+    </article>
+  </div>
+</section>
