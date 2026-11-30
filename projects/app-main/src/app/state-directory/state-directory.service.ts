@@ -11,6 +11,25 @@ import type { PointGroup } from '../api/openapi/generated';
 export const ROOT_GROUP_ID: number | null = null;
 
 /**
+ * localStorage key mirroring the selected node id, so the tree selection
+ * survives a full page reload (exported for the specs). All storage access
+ * is try/catch-guarded — when storage is blocked the in-memory copy still
+ * covers in-app navigation restore, only F5 restores nothing.
+ */
+export const SELECTED_NODE_STORAGE_KEY = 'state-directory.selected-node-id';
+
+/** Read the persisted selection once per service construction (per page load). */
+function readStoredSelectedNodeId(): number | undefined {
+  try {
+    const raw = localStorage.getItem(SELECTED_NODE_STORAGE_KEY);
+    const id = raw === null ? undefined : Number(raw);
+    return id !== undefined && Number.isFinite(id) ? id : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+/**
  * Map the API model (PointGroup) to the tree's NodeData; sub-groups become
  * child nodes. The tree payload carries groups only — the server
  * [JsonIgnore]s data points on group-tree requests — and expansion is
@@ -44,6 +63,13 @@ export class StateDirectoryService {
   /** Client-side expansion state, keyed by node id. */
   private readonly expandedIds = new Set<number>();
 
+  /**
+   * Client-side selection state — the tree node clicked last. Mirrored to
+   * localStorage so it survives both route changes (this root service) and
+   * a full page reload (the storage copy).
+   */
+  private selectedNodeId: number | undefined = readStoredSelectedNodeId();
+
   getTreeData(): NodeData[] {
     return this.treeData;
   }
@@ -71,6 +97,42 @@ export class StateDirectoryService {
     } finally {
       this.isLoaded.set(true);
     }
+  }
+
+  setSelectedNodeId(id: number): void {
+    this.selectedNodeId = id;
+    try {
+      localStorage.setItem(SELECTED_NODE_STORAGE_KEY, String(id));
+    } catch {
+      // storage blocked — session-only persistence
+    }
+  }
+
+  getSelectedNodeId(): number | undefined {
+    return this.selectedNodeId;
+  }
+
+  /** Drop the persisted selection, e.g. when its group no longer exists. */
+  clearSelectedNodeId(): void {
+    this.selectedNodeId = undefined;
+    try {
+      localStorage.removeItem(SELECTED_NODE_STORAGE_KEY);
+    } catch {
+      // storage blocked — nothing to clean up
+    }
+  }
+
+  /** Depth-first search of the cached tree for the node with `id`. */
+  findNodeById(id: number): NodeData | undefined {
+    const find = (nodes: NodeData[]): NodeData | undefined => {
+      for (const node of nodes) {
+        if (node.id === id) return node;
+        const found = node.children ? find(node.children) : undefined;
+        if (found) return found;
+      }
+      return undefined;
+    };
+    return find(this.treeData);
   }
 
   // Find the NodeData from this.treeData by `id` and update its `isExpanded`

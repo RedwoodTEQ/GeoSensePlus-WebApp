@@ -15,6 +15,7 @@
     <div class="single-node-item--outer">
       <!-- _note: class="mat-tree-node" still can be used for styling -->
       <div class="mat-tree-node"
+           [attr.data-node-id]="node.id"
            [class.node-selected]="selectedNodeId() === node.id"
            (click)="onClick(node)"
            (contextmenu)="onContextMenu($event, node)">
@@ -46,6 +47,7 @@
         To make the entire node expandable, change to: <div class="mat-tree-node" matTreeNodeToggle>
       -->
       <div class="mat-tree-node"
+           [attr.data-node-id]="node.id"
            [class.node-selected]="selectedNodeId() === node.id"
            (click)="onClick(node)"
            (contextmenu)="onContextMenu($event, node)">

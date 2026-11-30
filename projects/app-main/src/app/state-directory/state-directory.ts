@@ -25,6 +25,7 @@ export class StateDirectory implements AfterViewInit {
   onNodeClicked(nodeData: NodeData){
     console.log('[state-directory] node clicked:', nodeData);
     this.selectedNode.set(nodeData);
+    this.service.setSelectedNodeId(nodeData.id);
   }
 
   onExpandedChanged(data: {id: number, expand: boolean} ) {
@@ -35,6 +36,20 @@ export class StateDirectory implements AfterViewInit {
   async setNewData(): Promise<void> {
     await this.service.loadData();
     this.tree1?.setData(this.service.getTreeData());
+
+    // restore the persisted selection (survives navigation away and a page
+    // reload): highlight + expanded ancestor path + scrolled into view, and
+    // the right pane's point list
+    const id = this.service.getSelectedNodeId();
+    if (id !== undefined) {
+      const node = this.service.findNodeById(id);
+      if (node) {
+        this.onNodeClicked(node);  // right pane + persistence (idempotent)
+        this.tree1?.selectNode(id);
+      } else {
+        this.service.clearSelectedNodeId();  // stale id (group deleted)
+      }
+    }
   }
 
   updateName(){

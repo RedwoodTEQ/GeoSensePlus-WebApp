@@ -2,7 +2,10 @@ import {
   ChangeDetectionStrategy,
   Component,
   ChangeDetectorRef,
+  ElementRef,
+  inject,
   ViewChild,
+  ViewRef,
   output,
   signal
 } from '@angular/core';
@@ -44,6 +47,8 @@ export interface TreeMenuEvent {
 export class NestedTree1 {
   constructor(private cdr: ChangeDetectorRef) {
   }
+
+  private readonly elementRef = inject(ElementRef<HTMLElement>);
 
   @ViewChild('tree') tree: MatTree<NodeData> | undefined;
   dataSource : MatTreeNestedDataSource<NodeData> = new MatTreeNestedDataSource<NodeData>;
@@ -135,6 +140,73 @@ export class NestedTree1 {
     setTimeout(() => {
       this.expandNodesBasedOnState(this.dataSource.data);
     });
+  }
+
+  /**
+   * Depth-first search for the node with `id`; returns the path from the
+   * root to it as [root, ..., node], or null when no such node exists.
+   */
+  private findNodePath(nodes: NodeData[], id: number, path: NodeData[]): NodeData[] | null {
+    for (const node of nodes) {
+      path.push(node);
+      if (node.id === id) {
+        return path;
+      }
+      const found = this.findNodePath(node.children ?? [], id, path);
+      if (found) {
+        return found;
+      }
+      path.pop();
+    }
+    return null;
+  }
+
+  /**
+   * Programmatically select (highlight) the node with `id`, optionally
+   * expand its ancestor path and scroll it into view — e.g. to restore a
+   * selection when the host re-creates this component after navigation.
+   * Returns false (selection untouched) when no such node exists in the
+   * current data; the caller owns the stale-id policy.
+   *
+   * For each expanded ancestor, `isExpanded` is set locally AND
+   * `expandedChanged` is emitted, so hosts keep their expansion bookkeeping
+   * through the same output they already handle for user toggles. (The
+   * tree's own node-level expandedChange cannot be relied on here: CDK only
+   * emits it for rows that are currently rendered, and on restore the
+   * ancestors are not rendered yet.)
+   */
+  public selectNode(id: number, opts?: {expandPath?: boolean; scroll?: boolean}): boolean {
+    const path = this.findNodePath(this.dataSource.data, id, []);
+    if (!path) return false;
+
+    this.selectedNodeId.set(id);
+
+    if (opts?.expandPath !== false) {
+      for (const ancestor of path.slice(0, -1)) {
+        ancestor.isExpanded = true;
+        this.expandedChanged.emit({id: ancestor.id, expand: true});
+      }
+    }
+
+    // Timer registered after setData's (same tick) -> runs after it; both
+    // expansion walks are idempotent (expansionKey is node.id).
+    setTimeout(() => {
+      this.expandNodesBasedOnState(this.dataSource.data);
+      if (!(this.cdr as ViewRef).destroyed) {
+        this.cdr.detectChanges();
+      }
+      if (opts?.scroll !== false) {
+        // nested timer: the expanded rows must be rendered (and laid out)
+        // before scrolling to the target
+        setTimeout(() => {
+          this.elementRef.nativeElement
+            .querySelector(`[data-node-id="${id}"]`)
+            ?.scrollIntoView({block: 'nearest', inline: 'nearest'});
+        });
+      }
+    });
+
+    return true;
   }
 
   private expandNodesBasedOnState(nodes: NodeData[]) {

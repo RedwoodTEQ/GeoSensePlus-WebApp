@@ -3,11 +3,47 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 
 import { StateDirectory } from './state-directory';
-import { StateDirectoryService } from './state-directory.service';
+import { StateDirectoryService, SELECTED_NODE_STORAGE_KEY } from './state-directory.service';
 import { provideApi } from '../api/openapi/generated';
 
 /** .NET's default DateTime, as serialized by the real server. */
 const EPOCH = '0001-01-01T00:00:00+00:00';
+
+/** root -> Child(2) -> GrandChild(3), the shape the real API returns */
+const FOREST = [
+  {
+    id: 1,
+    name: 'Root',
+    parentId: null,
+    description: null,
+    children: [
+      {
+        id: 2,
+        name: 'Child',
+        parentId: 1,
+        description: null,
+        children: [
+          {
+            id: 3,
+            name: 'GrandChild',
+            parentId: 2,
+            description: null,
+            children: [],
+            createdAt: EPOCH,
+            updatedAt: EPOCH,
+            isDeleted: false,
+          },
+        ],
+        createdAt: EPOCH,
+        updatedAt: EPOCH,
+        isDeleted: false,
+      },
+    ],
+    createdAt: EPOCH,
+    updatedAt: EPOCH,
+    isDeleted: false,
+  },
+];
 
 describe('StateDirectory', () => {
   let component: StateDirectory;
@@ -15,32 +51,43 @@ describe('StateDirectory', () => {
   let httpMock: HttpTestingController;
 
   beforeEach(async () => {
+    // the persisted selection leaks across tests (same-origin Karma context,
+    // and onNodeClicked now writes it) — always start clean
+    localStorage.removeItem(SELECTED_NODE_STORAGE_KEY);
+
     await TestBed.configureTestingModule({
       imports: [StateDirectory],
       providers: [provideHttpClient(), provideHttpClientTesting(), provideApi('')],
     })
     .compileComponents();
 
-    fixture = TestBed.createComponent(StateDirectory);
     httpMock = TestBed.inject(HttpTestingController);
+  });
+
+  /** Create the page — tests that seed the persisted selection do so first. */
+  function createComponent(): void {
+    fixture = TestBed.createComponent(StateDirectory);
     component = fixture.componentInstance;
     // detectChanges() triggers ngAfterViewInit -> setNewData() -> loadData()
     // -> StateDirectoryHttpService.getGroupTree(ROOT_GROUP_ID = null)
     // -> GET /api/point-groups (id omitted -> every root group tree)
     fixture.detectChanges();
-  });
+  }
 
   afterEach(() => {
+    localStorage.removeItem(SELECTED_NODE_STORAGE_KEY);
     httpMock.verify();
   });
 
   it('should create', () => {
+    createComponent();
     const req = httpMock.expectOne('/api/point-groups');
     req.flush([]); // empty forest -> empty tree
     expect(component).toBeTruthy();
   });
 
   it('shows the point list in the right pane when a node is clicked', async () => {
+    createComponent();
     const req = httpMock.expectOne('/api/point-groups');
     req.flush([]);
     await fixture.whenStable();
@@ -58,41 +105,9 @@ describe('StateDirectory', () => {
   });
 
   it('maps the forest payload to a node hierarchy', async () => {
+    createComponent();
     const req = httpMock.expectOne('/api/point-groups');
-    req.flush([
-      {
-        id: 1,
-        name: 'Root',
-        parentId: null,
-        description: null,
-        children: [
-          {
-            id: 2,
-            name: 'Child',
-            parentId: 1,
-            description: null,
-            children: [
-              {
-                id: 3,
-                name: 'GrandChild',
-                parentId: 2,
-                description: null,
-                children: [],
-                createdAt: EPOCH,
-                updatedAt: EPOCH,
-                isDeleted: false,
-              },
-            ],
-            createdAt: EPOCH,
-            updatedAt: EPOCH,
-            isDeleted: false,
-          },
-        ],
-        createdAt: EPOCH,
-        updatedAt: EPOCH,
-        isDeleted: false,
-      },
-    ]);
+    req.flush(FOREST);
     await fixture.whenStable();
 
     const tree = TestBed.inject(StateDirectoryService).getTreeData();
@@ -104,5 +119,47 @@ describe('StateDirectory', () => {
     expect(tree[0].children?.[0].id).toBe(2);
     expect(tree[0].children?.[0].children?.map((n) => n.name)).toEqual(['GrandChild']);
     expect(tree[0].children?.[0].children?.[0].children).toBeUndefined();
+  });
+
+  it('restores the selected node, its pane and the ancestor path from localStorage', async () => {
+    // seed the persisted selection before the service is constructed, the
+    // way a previous session's click would have left it (GrandChild: 3)
+    localStorage.setItem(SELECTED_NODE_STORAGE_KEY, '3');
+    createComponent();
+
+    const req = httpMock.expectOne('/api/point-groups');
+    req.flush(FOREST);
+    await fixture.whenStable();  // flushes the restore timers
+    fixture.detectChanges();     // render the @if (selectedNode()) block
+
+    // right pane restored
+    expect(component.selectedNode()?.id).toBe(3);
+    expect(fixture.nativeElement.querySelector('app-point-list')).not.toBeNull();
+    httpMock.expectOne('/api/point-groups/3/points').flush([]);
+
+    // tree highlight restored
+    expect(component.tree1?.selectedNodeId()).toBe(3);
+    expect(fixture.nativeElement.querySelector('[data-node-id="3"].node-selected')).not.toBeNull();
+
+    // the ancestor path (Root, Child) was expanded
+    const [root] = component.tree1!.getData();
+    const child = root.children![0];
+    expect(root.isExpanded).toBeTrue();
+    expect(child.isExpanded).toBeTrue();
+  });
+
+  it('drops a persisted selection whose group no longer exists', async () => {
+    localStorage.setItem(SELECTED_NODE_STORAGE_KEY, '999');
+    createComponent();
+
+    const req = httpMock.expectOne('/api/point-groups');
+    req.flush(FOREST);
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(component.selectedNode()).toBeNull();
+    expect(fixture.nativeElement.querySelector('app-point-list')).toBeNull();
+    expect(TestBed.inject(StateDirectoryService).getSelectedNodeId()).toBeUndefined();
+    expect(localStorage.getItem(SELECTED_NODE_STORAGE_KEY)).toBeNull();
   });
 });
