@@ -7,6 +7,7 @@ api/data-points.service.ts
 api/directory.service.ts
 api/influx.service.ts
 api/message.service.ts
+api/mqtt.service.ts
 api/point-groups.service.ts
 api/system.service.ts
 configuration.ts
@@ -17,6 +18,7 @@ model/add-group-request-parent-id.ts
 model/add-group-request.ts
 model/add-points-request.ts
 model/api-influx-metric-unit-range-get-range-parameter.ts
+model/create-outbound-client-request.ts
 model/create-point-request-scalar-value.ts
 model/create-point-request.ts
 model/data-channel.ts
@@ -24,6 +26,10 @@ model/data-point.ts
 model/models.ts
 model/move-group-request.ts
 model/move-points-request.ts
+model/mqtt-broker-client-status.ts
+model/mqtt-broker-status.ts
+model/mqtt-outbound-client-status.ts
+model/mqtt-status-response.ts
 model/point-group.ts
 model/point-model-ofdouble-fields-value.ts
 model/point-model-ofdouble.ts

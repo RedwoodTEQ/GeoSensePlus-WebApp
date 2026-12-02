@@ -991,6 +991,204 @@
         }
       }
     },
+    "/api/mqtt/status": {
+      "get": {
+        "tags": [
+          "Mqtt"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/MqttStatusResponse"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MqttStatusResponse"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MqttStatusResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/mqtt/broker/clients": {
+      "get": {
+        "tags": [
+          "Mqtt"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/MqttBrokerClientStatus"
+                  }
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/MqttBrokerClientStatus"
+                  }
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/MqttBrokerClientStatus"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/mqtt/broker/start": {
+      "post": {
+        "tags": [
+          "Mqtt"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/mqtt/broker/stop": {
+      "post": {
+        "tags": [
+          "Mqtt"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/mqtt/outbound-clients": {
+      "get": {
+        "tags": [
+          "Mqtt"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/MqttOutboundClientStatus"
+                  }
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/MqttOutboundClientStatus"
+                  }
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/MqttOutboundClientStatus"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Mqtt"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateOutboundClientRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateOutboundClientRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateOutboundClientRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/MqttOutboundClientStatus"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MqttOutboundClientStatus"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MqttOutboundClientStatus"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/mqtt/outbound-clients/{clientId}": {
+      "delete": {
+        "tags": [
+          "Mqtt"
+        ],
+        "parameters": [
+          {
+            "name": "clientId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
     "/api/point-groups": {
       "post": {
         "tags": [
@@ -1419,6 +1617,35 @@
           }
         }
       },
+      "CreateOutboundClientRequest": {
+        "required": [
+          "host",
+          "port"
+        ],
+        "type": "object",
+        "properties": {
+          "host": {
+            "type": "string",
+            "nullable": true
+          },
+          "port": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "format": "int32"
+          },
+          "clientId": {
+            "type": "string",
+            "nullable": true
+          }
+        }
+      },
       "CreatePointRequest": {
         "required": [
           "name",
@@ -1660,6 +1887,113 @@
           }
         }
       },
+      "MqttBrokerClientStatus": {
+        "required": [
+          "clientId",
+          "endpoint",
+          "connectedAt"
+        ],
+        "type": "object",
+        "properties": {
+          "clientId": {
+            "type": "string",
+            "nullable": true
+          },
+          "endpoint": {
+            "type": "string",
+            "nullable": true
+          },
+          "connectedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "MqttBrokerStatus": {
+        "required": [
+          "running",
+          "port",
+          "brokerClients"
+        ],
+        "type": "object",
+        "properties": {
+          "running": {
+            "type": "boolean"
+          },
+          "port": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "format": "int32"
+          },
+          "brokerClients": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MqttBrokerClientStatus"
+            },
+            "nullable": true
+          }
+        }
+      },
+      "MqttOutboundClientStatus": {
+        "required": [
+          "clientId",
+          "host",
+          "port",
+          "connected"
+        ],
+        "type": "object",
+        "properties": {
+          "clientId": {
+            "type": "string",
+            "nullable": true
+          },
+          "host": {
+            "type": "string",
+            "nullable": true
+          },
+          "port": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "format": "int32"
+          },
+          "connected": {
+            "type": "boolean"
+          }
+        }
+      },
+      "MqttStatusResponse": {
+        "required": [
+          "broker",
+          "outboundClients"
+        ],
+        "type": "object",
+        "properties": {
+          "broker": {
+            "$ref": "#/components/schemas/MqttBrokerStatus"
+          },
+          "outboundClients": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MqttOutboundClientStatus"
+            },
+            "nullable": true
+          }
+        }
+      },
       "PointGroup": {
         "type": "object",
         "properties": {
@@ -1804,6 +2138,9 @@
     },
     {
       "name": "Message"
+    },
+    {
+      "name": "Mqtt"
     },
     {
       "name": "PointGroups"
