@@ -1,4 +1,4 @@
-import { Component, signal } from '@angular/core';
+import { Component } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
 import { Nav1 } from "@geosense-plus/lib-ui";
 
@@ -9,5 +9,4 @@ import { Nav1 } from "@geosense-plus/lib-ui";
   styleUrl: './app.scss'
 })
 export class App {
-  protected readonly title = signal('app-main');
 }
