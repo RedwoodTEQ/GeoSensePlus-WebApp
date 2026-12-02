@@ -1,1 +1,267 @@
-<p>connection-page works!</p>
+<section class="page">
+  <header class="page__head">
+    <div class="page__titles">
+      <h1 class="page__title">Connections</h1>
+      <p class="page__sub">Embedded MQTT broker status, connected clients, and outbound bridges</p>
+    </div>
+
+    <div class="page__controls">
+      <button
+        type="button"
+        class="poll-chip"
+        [class.poll-chip--active]="autoRefresh()"
+        (click)="toggleAutoRefresh()"
+        [attr.aria-pressed]="autoRefresh()"
+        matTooltip="Toggle automatic status polling"
+      >
+        <span class="poll-chip__dot" aria-hidden="true"></span>
+        @if (autoRefresh()) {
+          Auto-refresh {{ pollSeconds() }}s
+        } @else {
+          Auto-refresh paused
+        }
+      </button>
+
+      <button
+        mat-stroked-button
+        type="button"
+        class="refresh-btn"
+        (click)="refresh()"
+        [disabled]="loading()"
+      >
+        <mat-icon aria-hidden="true">refresh</mat-icon>
+        {{ loading() ? 'Refreshing…' : 'Refresh' }}
+      </button>
+    </div>
+  </header>
+
+  @if (hasError()) {
+    <div class="error-banner" role="alert">
+      <mat-icon class="error-banner__icon" aria-hidden="true">error_outline</mat-icon>
+      <span class="error-banner__text">{{ error() }}</span>
+      <div class="error-banner__actions">
+        @if (!status()) {
+          <button mat-stroked-button type="button" (click)="refresh()">Retry</button>
+        }
+        <button
+          mat-icon-button
+          type="button"
+          aria-label="Dismiss error"
+          (click)="dismissError()"
+        >
+          <mat-icon aria-hidden="true">close</mat-icon>
+        </button>
+      </div>
+    </div>
+  }
+
+  @if (loading() && !status()) {
+    <div class="card loading-state">
+      <mat-spinner diameter="28"></mat-spinner>
+      <span>Loading MQTT connection status…</span>
+    </div>
+  } @else if (status()) {
+    @if (broker(); as b) {
+      <article class="card broker-card" [class.broker-card--stopped]="!b.running">
+        <div class="broker-card__main">
+          <span
+            class="broker-card__icon"
+            [class.broker-card__icon--running]="b.running"
+            [class.broker-card__icon--stopped]="!b.running"
+          >
+            <mat-icon aria-hidden="true">hub</mat-icon>
+          </span>
+
+          <div class="broker-card__info">
+            <div class="broker-card__heading">
+              <h2 class="broker-card__title">Embedded MQTT Broker</h2>
+              <span
+                class="status-badge"
+                [class.status-badge--ok]="b.running"
+                [class.status-badge--off]="!b.running"
+              >
+                <span class="status-badge__dot" aria-hidden="true"></span>
+                {{ b.running ? 'Running' : 'Stopped' }}
+              </span>
+            </div>
+
+            <div class="broker-card__meta">
+              <span class="meta-item">
+                Port <b class="mono">{{ b.port }}</b>
+              </span>
+              <span class="meta-sep" aria-hidden="true">·</span>
+              <span class="meta-item">
+                <b>{{ brokerClients().length }}</b>
+                {{ brokerClients().length === 1 ? 'broker client' : 'broker clients' }} connected
+              </span>
+              <span class="meta-sep" aria-hidden="true">·</span>
+              <span class="meta-item">
+                <b>{{ connectedOutboundCount() }}</b> of <b>{{ outboundClients().length }}</b>
+                outbound connected
+              </span>
+              @if (lastUpdated(); as ts) {
+                <span class="meta-sep" aria-hidden="true">·</span>
+                <span class="meta-item meta-item--muted">
+                  Updated {{ ts | date: 'HH:mm:ss' }}
+                </span>
+              }
+            </div>
+          </div>
+        </div>
+
+        <div class="broker-card__actions">
+          @if (b.running) {
+            <button
+              mat-stroked-button
+              type="button"
+              class="stop-btn"
+              (click)="confirmStopBroker()"
+              [disabled]="brokerBusy()"
+            >
+              <mat-icon aria-hidden="true">stop_circle</mat-icon>
+              {{ brokerBusy() ? 'Stopping…' : 'Stop broker' }}
+            </button>
+          } @else {
+            <button
+              mat-flat-button
+              type="button"
+              (click)="startBroker()"
+              [disabled]="brokerBusy()"
+            >
+              <mat-icon aria-hidden="true">play_arrow</mat-icon>
+              {{ brokerBusy() ? 'Starting…' : 'Start broker' }}
+            </button>
+          }
+        </div>
+      </article>
+    }
+
+    <div class="clients-grid">
+      <article class="card panel">
+        <header class="panel__head">
+          <div class="panel__titles">
+            <h2 class="panel__title">
+              Broker clients
+              <span class="count-pill">{{ brokerClients().length }}</span>
+            </h2>
+            <p class="panel__sub">Inbound clients connected to the embedded broker</p>
+          </div>
+        </header>
+
+        @if (brokerClients().length === 0) {
+          <div class="empty-state">
+            <mat-icon aria-hidden="true">devices_other</mat-icon>
+            @if (broker()?.running) {
+              <span>No clients currently connected to the broker.</span>
+            } @else {
+              <span>Broker is stopped. Start the broker to accept incoming connections.</span>
+            }
+          </div>
+        } @else {
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Client ID</th>
+                  <th>Endpoint</th>
+                  <th>Connected</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (client of brokerClients(); track client.clientId + '@' + client.endpoint) {
+                  <tr>
+                    <td class="cell-id mono" [title]="client.clientId">{{ client.clientId || '—' }}</td>
+                    <td class="mono cell-nowrap">{{ client.endpoint || '—' }}</td>
+                    <td class="cell-nowrap cell-muted" [title]="client.connectedAt">
+                      {{ client.connectedAt | date: 'MMM d, HH:mm:ss' }}
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
+      </article>
+
+      <article class="card panel">
+        <header class="panel__head">
+          <div class="panel__titles">
+            <h2 class="panel__title">
+              Outbound clients
+              <span class="count-pill">{{ outboundClients().length }}</span>
+            </h2>
+            <p class="panel__sub">Server connections to external MQTT brokers</p>
+          </div>
+
+          <button
+            mat-flat-button
+            type="button"
+            class="add-btn"
+            (click)="openAddClientDialog()"
+            [disabled]="addingClient()"
+          >
+            <mat-icon aria-hidden="true">add</mat-icon>
+            {{ addingClient() ? 'Adding…' : 'Add client' }}
+          </button>
+        </header>
+
+        @if (outboundClients().length === 0) {
+          <div class="empty-state">
+            <mat-icon aria-hidden="true">link_off</mat-icon>
+            <span>No outbound clients configured. Click "Add client" to connect to an external broker.</span>
+          </div>
+        } @else {
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Client ID</th>
+                  <th>Host</th>
+                  <th>Port</th>
+                  <th>Status</th>
+                  <th class="col-action"><span class="sr-only">Actions</span></th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (client of outboundClients(); track client.clientId) {
+                  <tr>
+                    <td class="cell-id mono" [title]="client.clientId">{{ client.clientId || '—' }}</td>
+                    <td class="mono cell-nowrap">{{ client.host || '—' }}</td>
+                    <td class="mono cell-nowrap">{{ client.port }}</td>
+                    <td class="cell-nowrap">
+                      <span
+                        class="conn-state"
+                        [class.conn-state--ok]="client.connected"
+                        [class.conn-state--off]="!client.connected"
+                      >
+                        <span class="conn-state__dot" aria-hidden="true"></span>
+                        {{ client.connected ? 'Connected' : 'Disconnected' }}
+                      </span>
+                    </td>
+                    <td class="col-action">
+                      <button
+                        mat-icon-button
+                        type="button"
+                        class="delete-btn"
+                        [disabled]="isDeleting(client.clientId)"
+                        [attr.aria-label]="'Delete outbound client ' + client.clientId"
+                        matTooltip="Delete outbound client"
+                        (click)="confirmDeleteClient(client)"
+                      >
+                        <mat-icon aria-hidden="true">delete_outline</mat-icon>
+                      </button>
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+
+          <footer class="panel__stats">
+            <span><b>{{ connectedOutboundCount() }}</b> of <b>{{ outboundClients().length }}</b> connected</span>
+          </footer>
+        }
+      </article>
+    </div>
+  }
+</section>
