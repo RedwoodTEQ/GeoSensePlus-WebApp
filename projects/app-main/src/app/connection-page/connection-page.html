@@ -187,7 +187,7 @@
         <header class="panel__head">
           <div class="panel__titles">
             <h2 class="panel__title">
-              Outbound clients
+              External Broker Connections
               <span class="count-pill">{{ outboundClients().length }}</span>
             </h2>
             <p class="panel__sub">Server connections to external MQTT brokers</p>
@@ -208,7 +208,7 @@
         @if (outboundClients().length === 0) {
           <div class="empty-state">
             <mat-icon aria-hidden="true">link_off</mat-icon>
-            <span>No outbound clients configured. Click "Add client" to connect to an external broker.</span>
+            <span>No external broker connection configured. Click "Add client" to connect to an external broker.</span>
           </div>
         } @else {
           <div class="table-wrap">

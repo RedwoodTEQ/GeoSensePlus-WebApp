@@ -90,7 +90,7 @@ describe('ConnectionPage', () => {
     httpMock.verify();
   });
 
-  it('should create and render broker, broker clients, and outbound clients', async () => {
+  it('should create and render broker, broker clients, and external broker connections (outbound clients)', async () => {
     httpMock.expectOne('/api/mqtt/status').flush(STATUS_RUNNING);
     await fixture.whenStable();
     fixture.detectChanges();
