@@ -6,6 +6,9 @@ import { firstValueFrom } from 'rxjs';
 
 import { PointListHttpService } from '../api/point-list/point-list.http';
 
+/** Interval between live polls, in milliseconds. */
+const LIVE_POLL_MS = 1000;
+
 @Component({
   selector: 'app-point-list',
   imports: [ MatTableModule, JsonPipe, DatePipe, RouterLink ],
@@ -18,6 +21,9 @@ export class PointList {
   /** id of the tree node (point group) whose points should be listed */
   readonly groupId = input.required<number>();
 
+  /** when true, re-fetch the points every second so values stay fresh */
+  readonly live = input(false);
+
   // state comes from the HTTP façade; loading follows the latest request
   readonly points = this.api.points;
   readonly loading = this.api.loading;
@@ -27,10 +33,19 @@ export class PointList {
   readonly displayedColumns = ['id', 'name', 'description', 'value', 'createdAt', 'updatedAt'];
 
   constructor() {
-    // (re)load whenever the selected group changes
-    effect(() => {
+    // (re)load whenever the selected group changes; while live is on, keep
+    // polling every second. The effect's cleanup clears the previous timer
+    // on every re-run (group change, live toggle) and on component destroy.
+    effect((onCleanup) => {
       const groupId = this.groupId();
+      const live = this.live();
+
       void this.loadPoints(groupId);
+
+      if (live) {
+        const timer = setInterval(() => void this.loadPoints(groupId), LIVE_POLL_MS);
+        onCleanup(() => clearInterval(timer));
+      }
     });
   }
 

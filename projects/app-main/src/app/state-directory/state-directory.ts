@@ -1,11 +1,14 @@
 import { AfterViewInit, Component, ViewChild, inject, signal } from '@angular/core';
+import { MatButtonModule } from '@angular/material/button';
+import { MatExpansionModule } from '@angular/material/expansion';
 import { VerticalSplit, NestedTree1, NodeData, TreeMenuEvent } from "@geosense-plus/lib-ui";
 import { StateDirectoryService } from './state-directory.service';
 import { PointList } from '../point-list/point-list';
+import type { PointGroupSubscription } from '../api/openapi/generated';
 
 @Component({
   selector: 'app-state-directory',
-  imports: [ VerticalSplit, NestedTree1, PointList ],
+  imports: [ VerticalSplit, NestedTree1, PointList, MatButtonModule, MatExpansionModule ],
   templateUrl: './state-directory.html',
   styleUrl: './state-directory.scss'
 })
@@ -22,10 +25,67 @@ export class StateDirectory implements AfterViewInit {
   // (the node's JSON itself goes to the browser console)
   selectedNode = signal<NodeData | null>(null);
 
+  // --- expansion-panel state (path + subscribe + live toggle) ---
+
+  /** full path of the selected group, e.g. "site/area/line" */
+  readonly path = signal<string | null>(null);
+  readonly pathLoading = signal(false);
+  /** result of the last successful subscribe call (topic shown in the panel) */
+  readonly subscription = signal<PointGroupSubscription | null>(null);
+  readonly subscribing = signal(false);
+  /** panel-level error message (path load or subscribe failure) */
+  readonly panelError = signal<string | null>(null);
+  /** 1-second polling of the point table, toggled from the panel */
+  readonly live = signal(false);
+
   onNodeClicked(nodeData: NodeData){
     console.log('[state-directory] node clicked:', nodeData);
     this.selectedNode.set(nodeData);
     this.service.setSelectedNodeId(nodeData.id);
+
+    // new selection: reset panel state and fetch the group's path
+    // (live polling, if on, simply continues against the new group)
+    this.subscription.set(null);
+    this.panelError.set(null);
+    void this.loadPath(nodeData.id);
+  }
+
+  /** Fetch the selected group's full path from the API. */
+  private async loadPath(id: number): Promise<void> {
+    this.pathLoading.set(true);
+    this.path.set(null);
+    try {
+      this.path.set(await this.service.getGroupPath(id));
+    } catch {
+      // already logged by the HTTP façade
+      this.panelError.set('Failed to load group path');
+    } finally {
+      this.pathLoading.set(false);
+    }
+  }
+
+  /** POST /api/point-groups/{id}/subscribe for the selected group. */
+  async subscribe(): Promise<void> {
+    const node = this.selectedNode();
+    if (!node || this.subscribing()) return;
+
+    this.subscribing.set(true);
+    this.panelError.set(null);
+    try {
+      const sub = await this.service.subscribeToGroup(node.id);
+      this.subscription.set(sub);
+      console.log('[state-directory] subscribed:', sub);
+    } catch {
+      // already logged by the HTTP façade
+      this.panelError.set('Failed to subscribe to group');
+    } finally {
+      this.subscribing.set(false);
+    }
+  }
+
+  /** Toggle the 1-second point-table refresh (consumed by app-point-list). */
+  toggleLive(): void {
+    this.live.update(v => !v);
   }
 
   onExpandedChanged(data: {id: number, expand: boolean} ) {

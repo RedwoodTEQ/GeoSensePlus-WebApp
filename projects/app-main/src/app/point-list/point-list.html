@@ -1,4 +1,5 @@
-@if (loading()) {
+@if (loading() && points().length === 0) {
+  <!-- only block on the first load; during live polling the table stays up -->
   <p class="status">Loading points…</p>
 } @else if (hasError()) {
   <p class="status error">{{ error() }}</p>

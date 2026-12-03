@@ -8,7 +8,36 @@
   </div>
   <div right-pane class="point-pane">
     @if (selectedNode(); as node) {
-      <app-point-list [groupId]="node.id" />
+      <mat-expansion-panel [expanded]="true" class="group-panel">
+        <mat-expansion-panel-header>
+          <mat-panel-title class="group-path">
+            @if (pathLoading()) {
+              Loading path…
+            } @else if (path()) {
+              {{ path() }}
+            } @else {
+              {{ node.name }}
+            }
+          </mat-panel-title>
+        </mat-expansion-panel-header>
+
+        <div class="panel-actions">
+          <button mat-stroked-button (click)="subscribe()" [disabled]="subscribing()">
+            {{ subscribing() ? 'Subscribing…' : 'Subscribe' }}
+          </button>
+          <button mat-stroked-button (click)="toggleLive()" [class.live-on]="live()">
+            {{ live() ? 'Stop live (1s)' : 'Live (1s)' }}
+          </button>
+          @if (subscription()?.topic; as topic) {
+            <span class="sub-topic" [title]="topic">topic: {{ topic }}</span>
+          }
+          @if (panelError(); as err) {
+            <span class="panel-error">{{ err }}</span>
+          }
+        </div>
+      </mat-expansion-panel>
+
+      <app-point-list [groupId]="node.id" [live]="live()" />
     } @else {
       <p class="hint">Click a node in the tree to view its points.</p>
     }

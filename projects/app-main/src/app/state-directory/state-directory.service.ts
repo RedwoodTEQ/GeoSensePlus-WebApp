@@ -2,7 +2,7 @@ import { Injectable, signal, inject } from '@angular/core';
 import { NodeData } from '@geosense-plus/lib-ui';
 import { firstValueFrom } from 'rxjs';
 import { StateDirectoryHttpService } from '../api';
-import type { PointGroup } from '../api/openapi/generated';
+import type { PointGroup, PointGroupSubscription } from '../api/openapi/generated';
 
 /**
  * Id of the group to root the tree at. `null` omits the id and the server
@@ -182,6 +182,23 @@ export class StateDirectoryService {
   async refreshData(): Promise<void> {
     this.clearData();
     await this.loadData();
+  }
+
+  /**
+   * The selected group's full path from its root.
+   * GET /api/point-groups/{id}/path
+   */
+  async getGroupPath(id: number): Promise<string> {
+    return firstValueFrom(this.httpService.getGroupPath(id));
+  }
+
+  /**
+   * Subscribe to the group's value updates; resolves with the subscription
+   * (MQTT topic + outbound client ids).
+   * POST /api/point-groups/{id}/subscribe
+   */
+  async subscribeToGroup(id: number): Promise<PointGroupSubscription> {
+    return firstValueFrom(this.httpService.subscribeToGroup(id));
   }
 
   clearData(): void {

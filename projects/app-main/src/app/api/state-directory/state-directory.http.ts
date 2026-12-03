@@ -3,7 +3,7 @@ import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { catchError, tap, throwError } from 'rxjs';
 
-import { AddGroupRequest, BASE_PATH, Configuration, PointGroup, PointGroupsService } from '../openapi/generated';
+import { AddGroupRequest, BASE_PATH, Configuration, PointGroup, PointGroupSubscription, PointGroupsService } from '../openapi/generated';
 
 /**
  * Façade over the generated OpenAPI `PointGroupsService`.
@@ -89,6 +89,37 @@ export class StateDirectoryHttpService {
       }),
       catchError((error: HttpErrorResponse) => {
         this.handleError(error, 'Failed to add group');
+        return throwError(() => error);
+      })
+    );
+  }
+
+  /**
+   * The group's full path from its root (e.g. "site/area/line").
+   * GET /api/point-groups/{id}/path
+   */
+  getGroupPath(id: number): Observable<string> {
+    this._error.set(null);
+
+    return this.pointGroupsApi.apiPointGroupsIdPathGet({ id }).pipe(
+      catchError((error: HttpErrorResponse) => {
+        this.handleError(error, 'Failed to load group path');
+        return throwError(() => error);
+      })
+    );
+  }
+
+  /**
+   * Subscribe to the group's value updates; the server answers with the
+   * subscription's MQTT topic and the outbound client ids carrying it.
+   * POST /api/point-groups/{id}/subscribe
+   */
+  subscribeToGroup(id: number): Observable<PointGroupSubscription> {
+    this._error.set(null);
+
+    return this.pointGroupsApi.apiPointGroupsIdSubscribePost({ id }).pipe(
+      catchError((error: HttpErrorResponse) => {
+        this.handleError(error, 'Failed to subscribe to group');
         return throwError(() => error);
       })
     );

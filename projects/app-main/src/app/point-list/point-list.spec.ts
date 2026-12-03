@@ -98,4 +98,17 @@ describe('PointList', () => {
     fixture.detectChanges();
     expect(component.groupId()).toBe(2);
   });
+
+  it('polls the points every second while live is on', async () => {
+    // initial load issued by the beforeEach detectChanges
+    httpMock.expectOne('/api/point-groups/1/points').flush([]);
+
+    fixture.componentRef.setInput('live', true);
+    fixture.detectChanges(); // effect re-runs: immediate reload + interval starts
+    httpMock.expectOne('/api/point-groups/1/points').flush([]);
+
+    // wait out one real poll interval (timer + zone need real time here)
+    await new Promise((resolve) => setTimeout(resolve, 1100));
+    httpMock.expectOne('/api/point-groups/1/points').flush([]);
+  });
 });

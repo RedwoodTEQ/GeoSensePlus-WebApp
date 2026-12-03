@@ -102,6 +102,48 @@ describe('StateDirectory', () => {
     expect(fixture.nativeElement.querySelector('app-point-list')).not.toBeNull();
     const pointsReq = httpMock.expectOne('/api/point-groups/2/points');
     pointsReq.flush([]);
+    // the click also queries the group's full path for the expansion panel
+    httpMock.expectOne('/api/point-groups/2/path').flush('Root/Child');
+  });
+
+  it('shows the selected group\'s full path in the expansion panel', async () => {
+    createComponent();
+    const req = httpMock.expectOne('/api/point-groups');
+    req.flush(FOREST);
+    await fixture.whenStable();
+
+    component.onNodeClicked({ id: 3, name: 'GrandChild', isExpanded: false });
+    fixture.detectChanges();
+
+    httpMock.expectOne('/api/point-groups/3/points').flush([]);
+    httpMock.expectOne('/api/point-groups/3/path').flush('Root/Child/GrandChild');
+    await fixture.whenStable();
+    fixture.detectChanges(); // render the path signal into the panel
+
+    const panel = fixture.nativeElement.querySelector('mat-expansion-panel');
+    expect(panel).not.toBeNull();
+    expect(panel.textContent).toContain('Root/Child/GrandChild');
+  });
+
+  it('subscribes to the selected group and shows the returned topic', async () => {
+    createComponent();
+    const req = httpMock.expectOne('/api/point-groups');
+    req.flush([]);
+    await fixture.whenStable();
+
+    component.onNodeClicked({ id: 2, name: 'Child', isExpanded: false });
+    fixture.detectChanges();
+    httpMock.expectOne('/api/point-groups/2/points').flush([]);
+    httpMock.expectOne('/api/point-groups/2/path').flush('Root/Child');
+
+    // subscribe() issues the POST synchronously; flush it, then await
+    const subscribing = component.subscribe();
+    const subReq = httpMock.expectOne('/api/point-groups/2/subscribe');
+    subReq.flush({ topic: 'gsp/root/child', outboundClientIds: ['client-1'] });
+    await subscribing;
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.textContent).toContain('topic: gsp/root/child');
   });
 
   it('maps the forest payload to a node hierarchy', async () => {
@@ -136,6 +178,8 @@ describe('StateDirectory', () => {
     expect(component.selectedNode()?.id).toBe(3);
     expect(fixture.nativeElement.querySelector('app-point-list')).not.toBeNull();
     httpMock.expectOne('/api/point-groups/3/points').flush([]);
+    // the restored selection also fetches its path for the panel
+    httpMock.expectOne('/api/point-groups/3/path').flush('Root/Child/GrandChild');
 
     // tree highlight restored
     expect(component.tree1?.selectedNodeId()).toBe(3);
