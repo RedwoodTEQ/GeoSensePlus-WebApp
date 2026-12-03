@@ -14,6 +14,7 @@ export * from './mqtt-broker-status';
 export * from './mqtt-outbound-client-status';
 export * from './mqtt-status-response';
 export * from './point-group';
+export * from './point-group-subscription';
 export * from './point-model-ofdouble';
 export * from './point-model-ofdouble-fields-value';
 export * from './update-point-request';

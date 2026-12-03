@@ -1439,6 +1439,54 @@
         }
       }
     },
+    "/api/point-groups/{id}/subscribe": {
+      "post": {
+        "tags": [
+          "PointGroups"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "string"
+                }
+              ],
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/PointGroupSubscription"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PointGroupSubscription"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PointGroupSubscription"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/point-groups/{id}/points": {
       "get": {
         "tags": [
@@ -2053,6 +2101,26 @@
           },
           "isDeleted": {
             "type": "boolean"
+          }
+        }
+      },
+      "PointGroupSubscription": {
+        "required": [
+          "topic",
+          "outboundClientIds"
+        ],
+        "type": "object",
+        "properties": {
+          "topic": {
+            "type": "string",
+            "nullable": true
+          },
+          "outboundClientIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "nullable": true
           }
         }
       },

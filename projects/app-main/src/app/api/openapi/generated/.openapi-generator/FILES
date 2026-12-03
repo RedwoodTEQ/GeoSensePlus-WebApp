@@ -30,6 +30,7 @@ model/mqtt-broker-client-status.ts
 model/mqtt-broker-status.ts
 model/mqtt-outbound-client-status.ts
 model/mqtt-status-response.ts
+model/point-group-subscription.ts
 model/point-group.ts
 model/point-model-ofdouble-fields-value.ts
 model/point-model-ofdouble.ts
