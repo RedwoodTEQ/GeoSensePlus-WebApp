@@ -1,0 +1,87 @@
+<section class="page">
+  <header class="page__head">
+    <div class="page__titles">
+      <h1 class="page__title">Group Templates</h1>
+      <p class="page__sub">Point group templates defined on the server</p>
+    </div>
+
+    <div class="page__controls">
+      <button
+        mat-stroked-button
+        type="button"
+        class="refresh-btn"
+        (click)="refresh()"
+        [disabled]="loading()"
+      >
+        <mat-icon aria-hidden="true">refresh</mat-icon>
+        {{ loading() ? 'Refreshing…' : 'Refresh' }}
+      </button>
+    </div>
+  </header>
+
+  @if (hasError()) {
+    <div class="error-banner" role="alert">
+      <mat-icon class="error-banner__icon" aria-hidden="true">error_outline</mat-icon>
+      <span class="error-banner__text">{{ error() }}</span>
+      <div class="error-banner__actions">
+        @if (!templates()) {
+          <button mat-stroked-button type="button" (click)="refresh()">Retry</button>
+        }
+        <button
+          mat-icon-button
+          type="button"
+          aria-label="Dismiss error"
+          (click)="dismissError()"
+        >
+          <mat-icon aria-hidden="true">close</mat-icon>
+        </button>
+      </div>
+    </div>
+  }
+
+  @if (loading() && !templates()) {
+    <div class="card loading-state">
+      <mat-spinner diameter="28"></mat-spinner>
+      <span>Loading group templates…</span>
+    </div>
+  } @else if (hasTemplates()) {
+    <div class="card table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Name</th>
+            <th>Description</th>
+            <th>Updated</th>
+            <th class="col-action" aria-hidden="true"></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (tpl of templates(); track tpl.id) {
+            <tr class="row-link" [routerLink]="['/group-templates', tpl.id]">
+              <td class="cell-name">{{ tpl.name || '—' }}</td>
+              <td class="cell-desc">{{ tpl.description || '—' }}</td>
+              <td class="cell-nowrap cell-muted">
+                {{ tpl.updatedAt ? (tpl.updatedAt | date: 'yyyy-MM-dd HH:mm') : '—' }}
+              </td>
+              <td class="col-action">
+                <mat-icon class="row-link__chevron" aria-hidden="true">chevron_right</mat-icon>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  } @else {
+    <div class="empty-state">
+      <mat-icon aria-hidden="true">dataset</mat-icon>
+      <span>No group templates yet — add one from the server API.</span>
+    </div>
+  }
+
+  @if (lastUpdated(); as ts) {
+    <p class="page__footer">
+      {{ templates()?.length ?? 0 }} template{{ (templates()?.length ?? 0) === 1 ? '' : 's' }}
+      · updated {{ ts | date: 'HH:mm:ss' }}
+    </p>
+  }
+</section>

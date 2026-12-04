@@ -1,0 +1,113 @@
+<section class="page">
+  <header class="page__head">
+    <div class="page__titles">
+      <a routerLink="/group-templates" class="back-link" type="button">
+        <mat-icon aria-hidden="true">arrow_back</mat-icon>
+        Group Templates
+      </a>
+      <h1 class="page__title">
+        @if (template(); as t) { {{ t.name || 'Unnamed template' }} } @else { Group Template }
+      </h1>
+      @if (template(); as t) {
+        <p class="page__sub">
+          Template #{{ t.id }}
+          @if (t.updatedAt) {
+            · updated {{ t.updatedAt | date: 'yyyy-MM-dd HH:mm' }}
+          }
+        </p>
+      }
+    </div>
+
+    <div class="page__controls">
+      <button
+        mat-stroked-button
+        type="button"
+        class="delete-btn"
+        (click)="confirmDelete()"
+        [disabled]="deleting()"
+      >
+        <mat-icon aria-hidden="true">delete_outline</mat-icon>
+        {{ deleting() ? 'Deleting…' : 'Delete' }}
+      </button>
+    </div>
+  </header>
+
+  @if (hasError()) {
+    <div class="error-banner" role="alert">
+      <mat-icon class="error-banner__icon" aria-hidden="true">error_outline</mat-icon>
+      <span class="error-banner__text">{{ error() }}</span>
+      <div class="error-banner__actions">
+        <button mat-icon-button type="button" aria-label="Dismiss error" (click)="dismissError()">
+          <mat-icon aria-hidden="true">close</mat-icon>
+        </button>
+      </div>
+    </div>
+  }
+
+  @if (loading() && !template()) {
+    <div class="card loading-state">
+      <mat-spinner diameter="28"></mat-spinner>
+      <span>Loading group template…</span>
+    </div>
+  } @else if (template()) {
+    <form class="card form-card" (submit)="$event.preventDefault(); save()">
+      <div class="fields">
+        <mat-form-field appearance="outline" class="field">
+          <mat-label>Name</mat-label>
+          <input
+            matInput
+            type="text"
+            [value]="model().name"
+            (input)="setField('name', $event)"
+            placeholder="Template name"
+          />
+        </mat-form-field>
+
+        <mat-form-field appearance="outline" class="field">
+          <mat-label>Description</mat-label>
+          <textarea
+            matInput
+            rows="2"
+            [value]="model().description"
+            (input)="setField('description', $event)"
+            placeholder="What this template is used for"
+          ></textarea>
+        </mat-form-field>
+      </div>
+
+      <div class="definition">
+        <div class="definition__head">
+          <span class="definition__label">Definition (JSON)</span>
+          @if (jsonError(); as parseError) {
+            <span class="definition__error" role="alert">
+              <mat-icon aria-hidden="true">error_outline</mat-icon>
+              {{ parseError }}
+            </span>
+          } @else if (dirty()) {
+            <span class="definition__hint">Unsaved changes</span>
+          }
+        </div>
+        <div class="definition__editor">
+          <app-json-editor
+            [value]="model().definitionText"
+            (valueChange)="onDefinitionChange($event)"
+          />
+        </div>
+      </div>
+
+      <div class="actions">
+        <button mat-stroked-button type="button" (click)="reset()" [disabled]="!dirty() || saving()">
+          Reset
+        </button>
+        <button mat-flat-button type="submit" [disabled]="!canSave()">
+          {{ saving() ? 'Saving…' : 'Save' }}
+        </button>
+      </div>
+    </form>
+  } @else {
+    <div class="empty-state">
+      <mat-icon aria-hidden="true">search_off</mat-icon>
+      <span>Template not found.</span>
+    </div>
+  }
+</section>
