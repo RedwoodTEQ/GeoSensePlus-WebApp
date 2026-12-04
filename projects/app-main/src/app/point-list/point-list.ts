@@ -24,6 +24,13 @@ export class PointList {
   /** when true, re-fetch the points every second so values stay fresh */
   readonly live = input(false);
 
+  /**
+   * Incremented by the parent whenever the points changed server-side
+   * without the group changing (e.g. after applying a template) — bumping
+   * it re-runs the load below.
+   */
+  readonly reloadTick = input(0);
+
   // state comes from the HTTP façade; loading follows the latest request
   readonly points = this.api.points;
   readonly loading = this.api.loading;
@@ -33,12 +40,14 @@ export class PointList {
   readonly displayedColumns = ['id', 'name', 'description', 'value', 'createdAt', 'updatedAt'];
 
   constructor() {
-    // (re)load whenever the selected group changes; while live is on, keep
-    // polling every second. The effect's cleanup clears the previous timer
-    // on every re-run (group change, live toggle) and on component destroy.
+    // (re)load whenever the selected group changes, the parent bumps the
+    // reload tick, or while live is on, keep polling every second. The
+    // effect's cleanup clears the previous timer on every re-run (group
+    // change, live toggle) and on component destroy.
     effect((onCleanup) => {
       const groupId = this.groupId();
       const live = this.live();
+      this.reloadTick();
 
       void this.loadPoints(groupId);
 

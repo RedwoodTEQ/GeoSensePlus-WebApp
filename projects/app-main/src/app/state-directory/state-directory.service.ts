@@ -2,7 +2,7 @@ import { Injectable, signal, inject } from '@angular/core';
 import { NodeData } from '@geosense-plus/lib-ui';
 import { firstValueFrom } from 'rxjs';
 import { StateDirectoryHttpService } from '../api';
-import type { PointGroup, PointGroupSubscription } from '../api/openapi/generated';
+import type { ApplyTemplateRequest, PointGroup, PointGroupSubscription } from '../api/openapi/generated';
 
 /**
  * Id of the group to root the tree at. `null` omits the id and the server
@@ -199,6 +199,15 @@ export class StateDirectoryService {
    */
   async subscribeToGroup(id: number): Promise<PointGroupSubscription> {
     return firstValueFrom(this.httpService.subscribeToGroup(id));
+  }
+
+  /**
+   * Apply a point group template to the group; resolves with the resulting
+   * point groups.
+   * POST /api/point-groups/{id}/apply-template
+   */
+  async applyTemplate(id: number, request: ApplyTemplateRequest): Promise<PointGroup[]> {
+    return firstValueFrom(this.httpService.applyTemplate(id, request));
   }
 
   clearData(): void {

@@ -1,8 +1,11 @@
 import { AfterViewInit, Component, ViewChild, inject, signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatExpansionModule } from '@angular/material/expansion';
+import { MatDialog } from '@angular/material/dialog';
+import { firstValueFrom } from 'rxjs';
 import { VerticalSplit, NestedTree1, NodeData, TreeMenuEvent } from "@geosense-plus/lib-ui";
 import { StateDirectoryService } from './state-directory.service';
+import { ApplyTemplateDialog, ApplyTemplateSelection } from './apply-template-dialog';
 import { PointList } from '../point-list/point-list';
 import type { PointGroupSubscription } from '../api/openapi/generated';
 
@@ -14,6 +17,7 @@ import type { PointGroupSubscription } from '../api/openapi/generated';
 })
 export class StateDirectory implements AfterViewInit {
   private service = inject(StateDirectoryService);
+  private readonly dialog = inject(MatDialog);
 
   ngAfterViewInit(): void {
     this.setNewData();
@@ -37,6 +41,10 @@ export class StateDirectory implements AfterViewInit {
   readonly panelError = signal<string | null>(null);
   /** 1-second polling of the point table, toggled from the panel */
   readonly live = signal(false);
+  /** template application in flight (disables the Apply Template button) */
+  readonly applying = signal(false);
+  /** bump to make app-point-list re-fetch its points */
+  readonly pointListReloadTick = signal(0);
 
   onNodeClicked(nodeData: NodeData){
     console.log('[state-directory] node clicked:', nodeData);
@@ -86,6 +94,53 @@ export class StateDirectory implements AfterViewInit {
   /** Toggle the 1-second point-table refresh (consumed by app-point-list). */
   toggleLive(): void {
     this.live.update(v => !v);
+  }
+
+  /** Open the apply-template dialog and apply the picked template. */
+  async openApplyTemplateDialog(): Promise<void> {
+    if (this.applying()) return;
+
+    const node = this.selectedNode();
+    const dialogRef = this.dialog.open<
+      ApplyTemplateDialog,
+      { groupName?: string },
+      ApplyTemplateSelection | undefined
+    >(ApplyTemplateDialog, {
+      autoFocus: 'first-tabbable',
+      data: { groupName: node?.name },
+    });
+
+    const selection = await firstValueFrom(dialogRef.afterClosed());
+    if (!selection) return;
+
+    await this.applyTemplate(selection);
+  }
+
+  /**
+   * POST /api/point-groups/{id}/apply-template for the selected group, then
+   * reload the tree (the template may create sub-groups) and the point list.
+   */
+  async applyTemplate(selection: ApplyTemplateSelection): Promise<void> {
+    const node = this.selectedNode();
+    if (!node || this.applying()) return;
+
+    this.applying.set(true);
+    this.panelError.set(null);
+    try {
+      await this.service.applyTemplate(node.id, {
+        templateId: selection.templateId,
+        name: selection.name,
+        ...(selection.number !== undefined ? { number: selection.number } : {}),
+      });
+      // the tree and the selected group's points both changed server-side
+      await this.refresh();
+      this.pointListReloadTick.update(v => v + 1);
+    } catch {
+      // already logged by the HTTP façade
+      this.panelError.set('Failed to apply template');
+    } finally {
+      this.applying.set(false);
+    }
   }
 
   onExpandedChanged(data: {id: number, expand: boolean} ) {

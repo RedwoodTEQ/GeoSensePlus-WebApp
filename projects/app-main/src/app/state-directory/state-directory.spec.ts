@@ -1,9 +1,13 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { MAT_DIALOG_DATA, MatDialog, MatDialogRef } from '@angular/material/dialog';
+import { MatSelectChange } from '@angular/material/select';
+import { of } from 'rxjs';
 
 import { StateDirectory } from './state-directory';
 import { StateDirectoryService, SELECTED_NODE_STORAGE_KEY } from './state-directory.service';
+import { ApplyTemplateDialog } from './apply-template-dialog';
 import { provideApi } from '../api/openapi/generated';
 
 /** .NET's default DateTime, as serialized by the real server. */
@@ -49,15 +53,23 @@ describe('StateDirectory', () => {
   let component: StateDirectory;
   let fixture: ComponentFixture<StateDirectory>;
   let httpMock: HttpTestingController;
+  let dialogSpy: jasmine.SpyObj<MatDialog>;
 
   beforeEach(async () => {
     // the persisted selection leaks across tests (same-origin Karma context,
     // and onNodeClicked now writes it) — always start clean
     localStorage.removeItem(SELECTED_NODE_STORAGE_KEY);
 
+    dialogSpy = jasmine.createSpyObj<MatDialog>('MatDialog', ['open']);
+
     await TestBed.configureTestingModule({
       imports: [StateDirectory],
-      providers: [provideHttpClient(), provideHttpClientTesting(), provideApi('')],
+      providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        provideApi(''),
+        { provide: MatDialog, useValue: dialogSpy },
+      ],
     })
     .compileComponents();
 
@@ -205,5 +217,222 @@ describe('StateDirectory', () => {
     expect(fixture.nativeElement.querySelector('app-point-list')).toBeNull();
     expect(TestBed.inject(StateDirectoryService).getSelectedNodeId()).toBeUndefined();
     expect(localStorage.getItem(SELECTED_NODE_STORAGE_KEY)).toBeNull();
+  });
+
+  it('applies a picked template, then reloads the tree and the point list', async () => {
+    createComponent();
+    httpMock.expectOne('/api/point-groups').flush(FOREST);
+    await fixture.whenStable();
+
+    component.onNodeClicked({ id: 2, name: 'Child', isExpanded: false });
+    fixture.detectChanges();
+    httpMock.expectOne('/api/point-groups/2/points').flush([]);
+    httpMock.expectOne('/api/point-groups/2/path').flush('Root/Child');
+
+    // dialog confirms with a template picked
+    dialogSpy.open.and.returnValue({
+      afterClosed: () => of({ templateId: 5, name: 'pump', number: 2 }),
+    } as MatDialogRef<unknown>);
+
+    const buttons: HTMLElement[] = Array.from(fixture.nativeElement.querySelectorAll('button'));
+    const applyButton = buttons.find((b) => b.textContent?.includes('Apply Template'));
+    expect(applyButton).withContext('Apply Template button rendered in the panel').toBeTruthy();
+    applyButton!.click();
+
+    // let the dialog-close promise resolve before the POST is issued
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    const applyReq = httpMock.expectOne(
+      (req) => req.method === 'POST' && req.url === '/api/point-groups/2/apply-template',
+    );
+    expect(applyReq.request.body).toEqual({ templateId: 5, name: 'pump', number: 2 });
+    applyReq.flush([]);
+
+    // applyTemplate() refreshes the tree …
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    httpMock.expectOne('/api/point-groups').flush(FOREST);
+
+    // … and bumps the point-list reload tick
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    fixture.detectChanges();
+    httpMock.expectOne('/api/point-groups/2/points').flush([]);
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(component.applying()).toBeFalse();
+    expect(component.panelError()).toBeNull();
+    expect(component.pointListReloadTick()).toBe(1);
+  });
+
+  it('shows a panel error when applying fails', async () => {
+    createComponent();
+    httpMock.expectOne('/api/point-groups').flush(FOREST);
+    await fixture.whenStable();
+
+    component.onNodeClicked({ id: 2, name: 'Child', isExpanded: false });
+    fixture.detectChanges();
+    httpMock.expectOne('/api/point-groups/2/points').flush([]);
+    httpMock.expectOne('/api/point-groups/2/path').flush('Root/Child');
+
+    dialogSpy.open.and.returnValue({
+      afterClosed: () => of({ templateId: 5, name: 'pump' }),
+    } as MatDialogRef<unknown>);
+
+    const applying = component.openApplyTemplateDialog();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    httpMock
+      .expectOne((req) => req.method === 'POST' && req.url === '/api/point-groups/2/apply-template')
+      .flush('Server error', { status: 500, statusText: 'Internal Server Error' });
+    await applying;
+    fixture.detectChanges();
+
+    expect(component.panelError()).toBe('Failed to apply template');
+    expect(component.applying()).toBeFalse();
+    // failed apply does not bump the point-list reload
+    expect(component.pointListReloadTick()).toBe(0);
+  });
+});
+
+const TEMPLATES = [
+  {
+    id: 5,
+    name: 'monthly-energy',
+    description: 'Monthly energy rollup',
+    definition: { points: [] },
+    createdAt: EPOCH,
+    updatedAt: EPOCH,
+    isDeleted: false,
+  },
+  {
+    id: 6,
+    name: 'temps',
+    description: null,
+    definition: null,
+    createdAt: EPOCH,
+    updatedAt: EPOCH,
+    isDeleted: false,
+  },
+];
+
+describe('ApplyTemplateDialog', () => {
+  let component: ApplyTemplateDialog;
+  let fixture: ComponentFixture<ApplyTemplateDialog>;
+  let dialogRefSpy: jasmine.SpyObj<MatDialogRef<ApplyTemplateDialog>>;
+  let httpMock: HttpTestingController;
+
+  beforeEach(async () => {
+    dialogRefSpy = jasmine.createSpyObj<MatDialogRef<ApplyTemplateDialog>>('MatDialogRef', [
+      'close',
+    ]);
+
+    await TestBed.configureTestingModule({
+      imports: [ApplyTemplateDialog],
+      providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        provideApi(''),
+        { provide: MatDialogRef, useValue: dialogRefSpy },
+        { provide: MAT_DIALOG_DATA, useValue: { groupName: 'Child' } },
+      ],
+    }).compileComponents();
+
+    fixture = TestBed.createComponent(ApplyTemplateDialog);
+    httpMock = TestBed.inject(HttpTestingController);
+    component = fixture.componentInstance;
+    // detectChanges() runs ngOnInit -> getTemplates
+    // -> GET /api/point-group-templates
+    fixture.detectChanges();
+  });
+
+  afterEach(() => {
+    httpMock.verify();
+  });
+
+  /** Flush the template-list request every test issues on init. */
+  function flushTemplates(): void {
+    httpMock.expectOne('/api/point-group-templates').flush(TEMPLATES);
+  }
+
+  it('loads the template list on open', async () => {
+    flushTemplates();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(component.templates()?.length).toBe(2);
+    expect(fixture.nativeElement.querySelector('mat-select')).toBeTruthy();
+    // the dialog carries the group context in its title area
+    expect(fixture.nativeElement.textContent).toContain('Child');
+  });
+
+  it('stays invalid until both a template and a name are chosen, then closes with the payload', async () => {
+    flushTemplates();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(component.isValid()).toBeFalse();
+
+    // template picked, name still empty
+    component.onTemplateSelected({ value: 5 } as MatSelectChange);
+    fixture.detectChanges();
+    expect(component.isValid()).toBeFalse();
+
+    const nameInput: HTMLInputElement = fixture.nativeElement.querySelector('input[name="name"]');
+    nameInput.value = '  pump  ';
+    nameInput.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+    expect(component.isValid()).toBeTrue();
+
+    fixture.nativeElement.querySelector('form').dispatchEvent(new Event('submit'));
+    fixture.detectChanges();
+
+    // name trimmed; number defaults to 1
+    expect(dialogRefSpy.close).toHaveBeenCalledWith({ templateId: 5, name: 'pump', number: 1 });
+  });
+
+  it('omits number from the payload when left blank', async () => {
+    flushTemplates();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    component.onTemplateSelected({ value: 6 } as MatSelectChange);
+    const nameInput: HTMLInputElement = fixture.nativeElement.querySelector('input[name="name"]');
+    nameInput.value = 'pump';
+    nameInput.dispatchEvent(new Event('input'));
+    const numberInput: HTMLInputElement =
+      fixture.nativeElement.querySelector('input[name="number"]');
+    numberInput.value = '';
+    numberInput.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+
+    fixture.nativeElement.querySelector('form').dispatchEvent(new Event('submit'));
+    fixture.detectChanges();
+
+    expect(dialogRefSpy.close).toHaveBeenCalledWith({ templateId: 6, name: 'pump' });
+  });
+
+  it('rejects non-whole numbers', async () => {
+    flushTemplates();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    component.onTemplateSelected({ value: 5 } as MatSelectChange);
+    const nameInput: HTMLInputElement = fixture.nativeElement.querySelector('input[name="name"]');
+    nameInput.value = 'pump';
+    nameInput.dispatchEvent(new Event('input'));
+    const numberInput: HTMLInputElement =
+      fixture.nativeElement.querySelector('input[name="number"]');
+    numberInput.value = '2.5';
+    numberInput.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+
+    expect(component.isValid()).toBeFalse();
+    expect(component.numberError()).toContain('whole number');
+  });
+
+  it('cancel closes the dialog without a selection', () => {
+    flushTemplates();
+
+    component.cancel();
+
+    expect(dialogRefSpy.close).toHaveBeenCalledWith(undefined);
   });
 });
