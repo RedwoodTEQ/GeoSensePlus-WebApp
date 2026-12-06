@@ -9,6 +9,8 @@ import { StateDirectory } from './state-directory';
 import { StateDirectoryService, SELECTED_NODE_STORAGE_KEY } from './state-directory.service';
 import { ApplyTemplateDialog } from './apply-template-dialog';
 import { provideApi } from '../api/openapi/generated';
+import { DataPointUpdatesHubService } from '../api/data-point-updates/data-point-updates.hub';
+import { FakeDataPointUpdatesHub } from '../../testing/fake-data-point-updates-hub';
 
 /** .NET's default DateTime, as serialized by the real server. */
 const EPOCH = '0001-01-01T00:00:00+00:00';
@@ -54,6 +56,7 @@ describe('StateDirectory', () => {
   let fixture: ComponentFixture<StateDirectory>;
   let httpMock: HttpTestingController;
   let dialogSpy: jasmine.SpyObj<MatDialog>;
+  let hub: FakeDataPointUpdatesHub;
 
   beforeEach(async () => {
     // the persisted selection leaks across tests (same-origin Karma context,
@@ -61,6 +64,7 @@ describe('StateDirectory', () => {
     localStorage.removeItem(SELECTED_NODE_STORAGE_KEY);
 
     dialogSpy = jasmine.createSpyObj<MatDialog>('MatDialog', ['open']);
+    hub = new FakeDataPointUpdatesHub();
 
     await TestBed.configureTestingModule({
       imports: [StateDirectory],
@@ -69,6 +73,7 @@ describe('StateDirectory', () => {
         provideHttpClientTesting(),
         provideApi(''),
         { provide: MatDialog, useValue: dialogSpy },
+        { provide: DataPointUpdatesHubService, useValue: hub },
       ],
     })
     .compileComponents();
@@ -289,6 +294,103 @@ describe('StateDirectory', () => {
     expect(component.applying()).toBeFalse();
     // failed apply does not bump the point-list reload
     expect(component.pointListReloadTick()).toBe(0);
+  });
+
+  describe('live point values (data-points hub)', () => {
+    /** Create the page, select a group and answer all of its initial requests. */
+    async function openWithSelectedGroup(): Promise<void> {
+      createComponent();
+      httpMock.expectOne('/api/point-groups').flush(FOREST);
+      await fixture.whenStable();
+
+      component.onNodeClicked({ id: 2, name: 'Child', isExpanded: false });
+      fixture.detectChanges();
+      httpMock.expectOne('/api/point-groups/2/points').flush([]);
+      httpMock.expectOne('/api/point-groups/2/path').flush('Root/Child');
+      await fixture.whenStable();
+      fixture.detectChanges();
+    }
+
+    /** The panel's Live button, whatever its current label is. */
+    function liveButton(): HTMLButtonElement {
+      const buttons = Array.from(
+        fixture.nativeElement.querySelectorAll('.panel-actions button'),
+      ) as HTMLButtonElement[];
+      return buttons.find((b) => /^(Live|Stop live|Retry live)$/.test((b.textContent ?? '').trim()))!;
+    }
+
+    it('is off by default: no hub connection, no status chip', async () => {
+      await openWithSelectedGroup();
+
+      expect(hub.startCalls).toBe(0);
+      expect(liveButton().textContent).toContain('Live');
+      expect(fixture.nativeElement.querySelector('.live-status')).toBeNull();
+    });
+
+    it('Live connects the hub and shows the connection state; Stop live disconnects', async () => {
+      await openWithSelectedGroup();
+
+      liveButton().click();
+      await fixture.whenStable();
+      fixture.detectChanges();
+
+      expect(hub.startCalls).toBe(1);
+      expect(liveButton().textContent).toContain('Stop live');
+      expect(fixture.nativeElement.querySelector('.live-status.connected').textContent).toContain('live');
+
+      liveButton().click();
+      await fixture.whenStable();
+      fixture.detectChanges();
+
+      expect(hub.stopCalls).toBe(1);
+      expect(liveButton().textContent).toContain('Live');
+      expect(fixture.nativeElement.querySelector('.live-status')).toBeNull();
+    });
+
+    it('shows the status as stale while the hub is reconnecting', async () => {
+      await openWithSelectedGroup();
+      liveButton().click();
+      await fixture.whenStable();
+
+      hub.state.set('reconnecting');
+      fixture.detectChanges();
+
+      const status = fixture.nativeElement.querySelector('.live-status.reconnecting');
+      expect(status.textContent).toContain('stale');
+    });
+
+    it('offers a retry instead of Stop when the first connect failed', async () => {
+      await openWithSelectedGroup();
+
+      // first attempt fails: live stays on, but the user must not be told values are live
+      hub.failNextStart = true;
+      liveButton().click();
+      await fixture.whenStable();
+      fixture.detectChanges();
+
+      expect(hub.startCalls).toBe(1);
+      expect(liveButton().textContent).toContain('Retry live');
+      expect(fixture.nativeElement.querySelector('.live-status.disconnected').textContent).toContain('stale');
+
+      // second click retries rather than switching live off
+      liveButton().click();
+      await fixture.whenStable();
+      fixture.detectChanges();
+
+      expect(hub.startCalls).toBe(2);
+      expect(liveButton().textContent).toContain('Stop live');
+    });
+
+    it('disconnects the hub when the page is destroyed', async () => {
+      await openWithSelectedGroup();
+      liveButton().click();
+      await fixture.whenStable();
+      expect(hub.stopCalls).toBe(0);
+
+      fixture.destroy();
+
+      expect(hub.stopCalls).toBe(1);
+    });
   });
 });
 

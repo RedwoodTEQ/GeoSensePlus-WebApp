@@ -1,4 +1,4 @@
-import { AfterViewInit, Component, ViewChild, inject, signal } from '@angular/core';
+import { AfterViewInit, Component, OnDestroy, ViewChild, computed, inject, signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatExpansionModule } from '@angular/material/expansion';
 import { MatDialog } from '@angular/material/dialog';
@@ -7,6 +7,7 @@ import { VerticalSplit, NestedTree1, NodeData, TreeMenuEvent } from "@geosense-p
 import { StateDirectoryService } from './state-directory.service';
 import { ApplyTemplateDialog, ApplyTemplateSelection } from './apply-template-dialog';
 import { PointList } from '../point-list/point-list';
+import { DataPointUpdatesHubService } from '../api/data-point-updates/data-point-updates.hub';
 import type { PointGroupSubscription } from '../api/openapi/generated';
 
 @Component({
@@ -15,9 +16,10 @@ import type { PointGroupSubscription } from '../api/openapi/generated';
   templateUrl: './state-directory.html',
   styleUrl: './state-directory.scss'
 })
-export class StateDirectory implements AfterViewInit {
+export class StateDirectory implements AfterViewInit, OnDestroy {
   private service = inject(StateDirectoryService);
   private readonly dialog = inject(MatDialog);
+  private readonly hub = inject(DataPointUpdatesHubService);
 
   ngAfterViewInit(): void {
     this.setNewData();
@@ -39,8 +41,20 @@ export class StateDirectory implements AfterViewInit {
   readonly subscribing = signal(false);
   /** panel-level error message (path load or subscribe failure) */
   readonly panelError = signal<string | null>(null);
-  /** 1-second polling of the point table, toggled from the panel */
+  /**
+   * Live values in the point table, pushed by the data-points SignalR hub
+   * (the hub broadcasts every update, so this page filters by what is
+   * listed). Toggled from the panel; off until the user asks for it, and
+   * reset by leaving the page.
+   */
   readonly live = signal(false);
+  /** the hub's connection state: drives the button label and the status chip */
+  readonly hubState = this.hub.state;
+  readonly liveButtonLabel = computed(() => {
+    if (!this.live()) return 'Live';
+    // a failed first connect leaves the hub disconnected: offer a retry
+    return this.hubState() === 'disconnected' ? 'Retry live' : 'Stop live';
+  });
   /** template application in flight (disables the Apply Template button) */
   readonly applying = signal(false);
   /** bump to make app-point-list re-fetch its points */
@@ -52,7 +66,7 @@ export class StateDirectory implements AfterViewInit {
     this.service.setSelectedNodeId(nodeData.id);
 
     // new selection: reset panel state and fetch the group's path
-    // (live polling, if on, simply continues against the new group)
+    // (the live push, if on, simply continues against the new group)
     this.subscription.set(null);
     this.panelError.set(null);
     void this.loadPath(nodeData.id);
@@ -91,9 +105,26 @@ export class StateDirectory implements AfterViewInit {
     }
   }
 
-  /** Toggle the 1-second point-table refresh (consumed by app-point-list). */
-  toggleLive(): void {
-    this.live.update(v => !v);
+  /**
+   * Toggle the live point-value push (consumed by app-point-list). Turning
+   * it on connects the hub; when a first connect failed, clicking again
+   * retries instead of switching it off.
+   */
+  async toggleLive(): Promise<void> {
+    if (this.live() && this.hubState() !== 'disconnected') {
+      this.live.set(false);
+      await this.hub.stop();
+      return;
+    }
+
+    this.live.set(true);
+    // never rejects: a failed connect ends up as state 'disconnected'
+    await this.hub.start();
+  }
+
+  ngOnDestroy(): void {
+    // only this page shows live values: drop the connection on the way out
+    void this.hub.stop();
   }
 
   /** Open the apply-template dialog and apply the picked template. */

@@ -33,8 +33,26 @@
             {{ applying() ? 'Applying…' : 'Apply Template' }}
           </button>
           <button mat-stroked-button (click)="toggleLive()" [class.live-on]="live()">
-            {{ live() ? 'Stop live (1s)' : 'Live (1s)' }}
+            {{ liveButtonLabel() }}
           </button>
+          @if (live()) {
+            <span class="live-status {{ hubState() }}" role="status">
+              @switch (hubState()) {
+                @case ('connected') {
+                  live
+                }
+                @case ('connecting') {
+                  connecting…
+                }
+                @case ('reconnecting') {
+                  reconnecting… values may be stale
+                }
+                @default {
+                  offline — values may be stale
+                }
+              }
+            </span>
+          }
           @if (subscription()?.topic; as topic) {
             <span class="sub-topic" [title]="topic">topic: {{ topic }}</span>
           }
@@ -44,7 +62,7 @@
         </div>
       </mat-expansion-panel>
 
-      <app-point-list [groupId]="node.id" [live]="live()" [reloadTick]="pointListReloadTick()" />
+      <app-point-list [groupId]="node.id" [reloadTick]="pointListReloadTick()" />
     } @else {
       <p class="hint">Click a node in the tree to view its points.</p>
     }
