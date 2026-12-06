@@ -2,12 +2,11 @@ import { Component, effect, inject, input } from '@angular/core';
 import { DatePipe, JsonPipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { MatTableModule } from '@angular/material/table';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { firstValueFrom } from 'rxjs';
 
+import { DataPointUpdatesHubService } from '../api/data-point-updates/data-point-updates.hub';
 import { PointListHttpService } from '../api/point-list/point-list.http';
-
-/** Interval between live polls, in milliseconds. */
-const LIVE_POLL_MS = 1000;
 
 @Component({
   selector: 'app-point-list',
@@ -17,12 +16,10 @@ const LIVE_POLL_MS = 1000;
 })
 export class PointList {
   private readonly api = inject(PointListHttpService);
+  private readonly hub = inject(DataPointUpdatesHubService);
 
   /** id of the tree node (point group) whose points should be listed */
   readonly groupId = input.required<number>();
-
-  /** when true, re-fetch the points every second so values stay fresh */
-  readonly live = input(false);
 
   /**
    * Incremented by the parent whenever the points changed server-side
@@ -40,22 +37,25 @@ export class PointList {
   readonly displayedColumns = ['id', 'name', 'description', 'value', 'createdAt', 'updatedAt'];
 
   constructor() {
-    // (re)load whenever the selected group changes, the parent bumps the
-    // reload tick, or while live is on, keep polling every second. The
-    // effect's cleanup clears the previous timer on every re-run (group
-    // change, live toggle) and on component destroy.
-    effect((onCleanup) => {
+    // (re)load whenever the selected group changes or the parent bumps the
+    // reload tick
+    effect(() => {
       const groupId = this.groupId();
-      const live = this.live();
       this.reloadTick();
-
       void this.loadPoints(groupId);
-
-      if (live) {
-        const timer = setInterval(() => void this.loadPoints(groupId), LIVE_POLL_MS);
-        onCleanup(() => clearInterval(timer));
-      }
     });
+
+    // values the hub pushes while live is on land straight in the table;
+    // the facade ignores updates for points that are not in this group
+    this.hub.updates$
+      .pipe(takeUntilDestroyed())
+      .subscribe(update => this.api.applyUpdate(update));
+
+    // the hub just went live (first connect or a reconnect): whatever was
+    // pushed in the meantime was missed, so take a fresh snapshot
+    this.hub.connected$
+      .pipe(takeUntilDestroyed())
+      .subscribe(() => void this.loadPoints(this.groupId()));
   }
 
   async loadPoints(groupId: number): Promise<void> {

@@ -127,8 +127,16 @@ export class BusinessLogicService {
 
 ### Proxy Configuration
 - Local development proxies `/api/*` requests to `https://localhost:5001` (.NET Core WebAPI)
+- `/hubs/*` (SignalR) goes to the same backend with `ws: true` for the WebSocket upgrade
 - Configuration in `proxy.config.json` and `angular.json`
 - Applied automatically with `pnpm start`
+
+### Real-Time Point Updates (SignalR)
+- Backend hub at `{apiBaseUrl}/hubs/data-points`, anonymous, pure broadcast (no client-to-server calls)
+- `DataPointUpdatesHubService` (`api/data-point-updates/data-point-updates.hub.ts`) wraps `@microsoft/signalr`
+- Exposes `state` (connecting/connected/reconnecting/disconnected), `updates$` (`ReceivePointUpdate`) and `connected$`
+- `PointListHttpService.applyUpdate()` overlays a pushed value onto the loaded list (by `pointId`, or by `(groupId, pointName)` when `pointId` is absent)
+- The state-directory page's **Live** button starts/stops the connection
 
 ### HttpClient Configuration
 - Standalone applications require `provideHttpClient()` in `app.config.ts`

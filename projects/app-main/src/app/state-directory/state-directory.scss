@@ -44,6 +44,32 @@ And also can use div.vertical-split-container to add a debug border.
         background-color: var(--mat-sys-primary-container);
       }
 
+      // live / stale indicator for the data-points hub; the class after
+      // `live-status` is the hub state
+      .live-status {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        font-size: 12px;
+
+        &::before {
+          content: '';
+          width: 8px;
+          height: 8px;
+          border-radius: 50%;
+          background-color: #b00020; // mat error tone
+        }
+
+        &.connected::before {
+          background-color: #2e7d32;
+        }
+
+        &.connecting::before,
+        &.reconnecting::before {
+          background-color: #ed6c02;
+        }
+      }
+
       .sub-topic {
         font-size: 12px;
         opacity: 0.7;

@@ -3,7 +3,35 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { catchError, tap, throwError } from 'rxjs';
 
+import { PointUpdate } from '../data-point-updates/data-point-updates.hub';
 import { BASE_PATH, Configuration, DataPoint, PointGroupsService } from '../openapi/generated';
+
+/**
+ * Overlay one pushed update onto the loaded list. Returns the same array
+ * (no re-render) when nothing on screen changes.
+ *
+ * Identification follows the hub contract: a present `pointId` matches by
+ * id; an absent one (MQTT-originated update) matches by `(groupId,
+ * pointName)`, which is unique on the server.
+ */
+function patchPoint(points: DataPoint[], update: PointUpdate): DataPoint[] {
+  const index = points.findIndex((point) =>
+    typeof update.pointId === 'number'
+      ? point.id === update.pointId
+      : point.parentId === update.groupId && point.name === update.pointName,
+  );
+  const current = points[index];
+  if (!current) return points; // not in the listed group
+
+  // the server re-notifies same-value writes: skip what is already shown
+  if (current.scalarValue === update.value && current.updatedAt === update.updatedAt) {
+    return points;
+  }
+
+  const patched = points.slice();
+  patched[index] = { ...current, scalarValue: update.value, updatedAt: update.updatedAt };
+  return patched;
+}
 
 /**
  * Façade over the generated OpenAPI `PointGroupsService` for the
@@ -28,6 +56,9 @@ export class PointListHttpService {
   private readonly _loading = signal(false);
   private readonly _error = signal<string | null>(null);
 
+  // updates the hub pushed while a load was in flight; applied once it lands
+  private readonly pendingUpdates: PointUpdate[] = [];
+
   // Public computed signals
   readonly points = this._points.asReadonly();
   readonly loading = this._loading.asReadonly();
@@ -49,6 +80,8 @@ export class PointListHttpService {
       tap(points => {
         this._points.set(points ?? []);
         this._loading.set(false);
+        // the snapshot may predate these writes: replay them on top of it
+        this.flushPendingUpdates();
       }),
       catchError((error: HttpErrorResponse) => {
         this.handleError(error, 'Failed to load points');
@@ -58,12 +91,30 @@ export class PointListHttpService {
   }
 
   /**
+   * Apply a value the data-points hub pushed live (see
+   * `DataPointUpdatesHubService.updates$`) to the loaded list.
+   *
+   * Updates for points that are not in the list are ignored. While a load
+   * is in flight they are held back and replayed afterwards, in order —
+   * otherwise a write that landed between the server's read and the
+   * response would be overwritten by the older snapshot.
+   */
+  applyUpdate(update: PointUpdate): void {
+    if (this._loading()) {
+      this.pendingUpdates.push(update);
+      return;
+    }
+    this._points.update(points => patchPoint(points, update));
+  }
+
+  /**
    * Clear current state (used for error recovery)
    */
   clearState() {
     this._points.set([]);
     this._error.set(null);
     this._loading.set(false);
+    this.pendingUpdates.length = 0;
   }
 
   /**
@@ -78,6 +129,8 @@ export class PointListHttpService {
    */
   private handleError(error: HttpErrorResponse, message: string) {
     this._loading.set(false);
+    // the previous list stays on screen: it still deserves the queued writes
+    this.flushPendingUpdates();
 
     let errorMessage = message;
 
@@ -99,5 +152,11 @@ export class PointListHttpService {
 
     this._error.set(errorMessage);
     console.error('HTTP Error:', errorMessage, error);
+  }
+
+  private flushPendingUpdates(): void {
+    // splice first: applyUpdate() takes the direct path once loading is off
+    const queued = this.pendingUpdates.splice(0);
+    for (const update of queued) this.applyUpdate(update);
   }
 }
