@@ -13,6 +13,7 @@ import {MatTreeModule, MatTree, MatTreeNestedDataSource} from '@angular/material
 import {MatIconModule} from '@angular/material/icon';
 import {MatButtonModule} from '@angular/material/button';
 import {DragDropModule } from '@angular/cdk/drag-drop';
+import {CdkMenuModule} from '@angular/cdk/menu';
 import {CommonModule} from '@angular/common';
 
 export interface NodeData {
@@ -38,6 +39,7 @@ export interface TreeMenuEvent {
     MatButtonModule, 
     MatIconModule, 
     DragDropModule,
+    CdkMenuModule,
     CommonModule    // _note: for json pipe
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -70,36 +72,25 @@ export class NestedTree1 {
 
   menuAction = output<TreeMenuEvent>();
 
-  /** context menu state: the node it was opened for, at viewport coordinates */
-  contextMenu = signal<{node: NodeData, x: number, y: number} | null>(null);
+  /** the node the context menu was opened for (null while the menu is closed) */
+  contextMenuNode = signal<NodeData | null>(null);
 
   /**
-   * Right-click on a node: open the context menu at the cursor.
+   * The CDK context-menu trigger (cdkContextMenuTriggerFor) on the node rows opens
+   * the menu at the cursor and keeps it inside the viewport; this only records which
+   * node it was opened for. It runs before the menu content is rendered.
    * (No selection change: only a left-click sets the highlight.)
-   * stopPropagation() keeps this opening event from reaching the menu's own
-   * document-level contextmenu closer.
    */
-  onContextMenu(event: MouseEvent, nodeData: NodeData) {
-    event.preventDefault();   // suppress the browser's native context menu
-    event.stopPropagation();  // avoid trigger closeContextMenu() immediately for (document:contextmenu)="closeContextMenu()"
-
-    // clamp so the menu (about 170x100 px) stays inside the viewport
-    const x = Math.min(event.clientX, window.innerWidth - 178);
-    const y = Math.min(event.clientY, window.innerHeight - 108);
-
-    this.contextMenu.set({node: nodeData, x, y});
+  onContextMenuOpened(nodeData: NodeData) {
+    this.contextMenuNode.set(nodeData);
   }
 
   onMenuItemClicked(action: TreeMenuAction) {
-    const menu = this.contextMenu();
-    if (menu) {
-      this.contextMenu.set(null);
-      this.menuAction.emit({node: menu.node, action});
+    const node = this.contextMenuNode();
+    if (node) {
+      this.contextMenuNode.set(null);
+      this.menuAction.emit({node, action});
     }
-  }
-
-  closeContextMenu() {
-    this.contextMenu.set(null);
   }
 
   expandedChanged = output<{id: number, expand: boolean}>();
