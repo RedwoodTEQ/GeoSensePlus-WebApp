@@ -99,6 +99,11 @@ This order ensures proper dependency resolution.
 - Component testing setup for standalone components
 - Library-specific test configurations
 
+### Playwright Testing
+- **Do not launch Playwright to test unless the user explicitly asks for it**
+- If a Playwright test is needed, switch to the `glm-5.3-flash[1m]` model first
+- If unsure how to switch to that model, **stop and ask the user to switch manually**
+
 ## HTTP Service Architecture
 
 ### Service Pattern for API Integration
