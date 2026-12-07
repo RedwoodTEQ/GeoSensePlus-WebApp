@@ -4,7 +4,7 @@ import { Observable } from 'rxjs';
 import { catchError, tap, throwError } from 'rxjs';
 
 import { PointUpdate } from '../data-point-updates/data-point-updates.hub';
-import { BASE_PATH, Configuration, DataPoint, PointGroupsService } from '../openapi/generated';
+import { BASE_PATH, Configuration, DataPointResponse, PointGroupsService } from '../openapi/generated';
 
 /**
  * Overlay one pushed update onto the loaded list. Returns the same array
@@ -14,7 +14,7 @@ import { BASE_PATH, Configuration, DataPoint, PointGroupsService } from '../open
  * id; an absent one (MQTT-originated update) matches by `(groupId,
  * pointName)`, which is unique on the server.
  */
-function patchPoint(points: DataPoint[], update: PointUpdate): DataPoint[] {
+function patchPoint(points: DataPointResponse[], update: PointUpdate): DataPointResponse[] {
   const index = points.findIndex((point) =>
     typeof update.pointId === 'number'
       ? point.id === update.pointId
@@ -23,13 +23,16 @@ function patchPoint(points: DataPoint[], update: PointUpdate): DataPoint[] {
   const current = points[index];
   if (!current) return points; // not in the listed group
 
-  // the server re-notifies same-value writes: skip what is already shown
-  if (current.scalarValue === update.value && current.updatedAt === update.updatedAt) {
+  // The server re-notifies same-value writes: skip what is already shown.
+  // An MQTT-originated push carries the payload's text, which can differ
+  // cosmetically from the stored display text ("007" vs "7") — such a
+  // re-notification then re-renders the same visible value, which is all.
+  if (current.value === update.value && current.updatedAt === update.updatedAt) {
     return points;
   }
 
   const patched = points.slice();
-  patched[index] = { ...current, scalarValue: update.value, updatedAt: update.updatedAt };
+  patched[index] = { ...current, value: update.value, updatedAt: update.updatedAt };
   return patched;
 }
 
@@ -52,7 +55,7 @@ export class PointListHttpService {
   private readonly basePathToken = inject(BASE_PATH, { optional: true });
 
   // Signals for reactive state management
-  private readonly _points = signal<DataPoint[]>([]);
+  private readonly _points = signal<DataPointResponse[]>([]);
   private readonly _loading = signal(false);
   private readonly _error = signal<string | null>(null);
 
@@ -72,7 +75,7 @@ export class PointListHttpService {
    * The group tree endpoint [JsonIgnore]s data points, so the right pane
    * fetches them per group with this call.
    */
-  getPoints(groupId: number): Observable<DataPoint[]> {
+  getPoints(groupId: number): Observable<DataPointResponse[]> {
     this._loading.set(true);
     this._error.set(null);
 

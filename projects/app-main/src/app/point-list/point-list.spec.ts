@@ -4,7 +4,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 
 import { PointList } from './point-list';
-import { provideApi } from '../api/openapi/generated';
+import { DataPointValueType, provideApi } from '../api/openapi/generated';
 import { DataPointUpdatesHubService, PointUpdate } from '../api/data-point-updates/data-point-updates.hub';
 import { FakeDataPointUpdatesHub } from '../../testing/fake-data-point-updates-hub';
 
@@ -16,10 +16,10 @@ const TEMPERATURE = {
   name: 'temperature',
   description: 'living room sensor',
   parentId: 1,
-  scalarValue: 21.5,
+  valueType: 'numeric',
+  value: '21.5',
   createdAt: EPOCH,
   updatedAt: EPOCH,
-  isDeleted: false,
 };
 
 const HUMIDITY = {
@@ -27,26 +27,39 @@ const HUMIDITY = {
   name: 'humidity',
   description: null,
   parentId: 1,
-  scalarValue: 40,
+  valueType: 'numeric',
+  value: '40',
   createdAt: EPOCH,
   updatedAt: EPOCH,
-  isDeleted: false,
 };
 
-/** A REST-originated update: identified by `pointId`. */
+/** A string point that has no value yet. */
+const STATUS = {
+  id: 12,
+  name: 'status',
+  description: null,
+  parentId: 1,
+  valueType: 'string',
+  value: null,
+  createdAt: EPOCH,
+  updatedAt: EPOCH,
+};
+
+/** A REST-originated update: identified by `pointId`, carrying the value type. */
 const BY_ID: PointUpdate = {
   pointId: 10,
   groupId: 1,
   pointName: 'temperature',
-  value: 22,
+  valueType: DataPointValueType.Numeric,
+  value: '22',
   updatedAt: '2026-12-06T10:00:00Z',
 };
 
-/** An MQTT-originated update: `pointId` is absent, identified by group + name. */
+/** An MQTT-originated update: no `pointId`, no `valueType`. */
 const BY_NAME: PointUpdate = {
   groupId: 1,
   pointName: 'temperature',
-  value: 23,
+  value: '23',
   updatedAt: '2026-12-06T10:00:05Z',
 };
 
@@ -93,20 +106,22 @@ describe('PointList', () => {
 
   it('renders one row per point', async () => {
     const req = httpMock.expectOne('/api/point-groups/1/points');
-    req.flush([TEMPERATURE, HUMIDITY]);
+    req.flush([TEMPERATURE, HUMIDITY, STATUS]);
     await fixture.whenStable();
     fixture.detectChanges(); // no auto-CD: render the signal-driven template
 
     const rows = fixture.nativeElement.querySelectorAll('tr.mat-mdc-row');
-    expect(rows.length).toBe(2);
+    expect(rows.length).toBe(3);
     expect(rows[0].textContent).toContain('temperature');
+    expect(rows[0].textContent).toContain('numeric');   // the type column
     expect(rows[0].textContent).toContain('21.5');
     expect(rows[1].textContent).toContain('humidity');
+    expect(rows[2].textContent).toContain('—');         // a point without a value
   });
 
-  /** Load two points (group 1) and render them. */
+  /** Load the group's points (group 1) and render them. */
   async function loadPoints(): Promise<void> {
-    httpMock.expectOne('/api/point-groups/1/points').flush([TEMPERATURE, HUMIDITY]);
+    httpMock.expectOne('/api/point-groups/1/points').flush([TEMPERATURE, HUMIDITY, STATUS]);
     await fixture.whenStable();
     fixture.detectChanges();
   }
@@ -119,7 +134,7 @@ describe('PointList', () => {
       fixture.detectChanges();
 
       const [temperature] = component.points();
-      expect(temperature.scalarValue).toBe(22);
+      expect(temperature.value).toBe('22');
       expect(temperature.updatedAt).toBe(BY_ID.updatedAt);
       expect(fixture.nativeElement.querySelector('tr.mat-mdc-row').textContent).toContain('22');
     });
@@ -130,8 +145,18 @@ describe('PointList', () => {
       hub.push(BY_NAME);
       fixture.detectChanges();
 
-      expect(component.points()[0].scalarValue).toBe(23);
-      expect(component.points()[1].scalarValue).toBe(40); // humidity untouched
+      expect(component.points()[0].value).toBe('23');
+      expect(component.points()[1].value).toBe('40'); // humidity untouched
+    });
+
+    it('patches a string point from an update without valueType (MQTT-originated)', async () => {
+      await loadPoints();
+
+      hub.push({ groupId: 1, pointName: 'status', value: 'stopped', updatedAt: '2026-12-06T10:00:07Z' });
+      fixture.detectChanges();
+
+      const status = component.points().find(p => p.name === 'status');
+      expect(status?.value).toBe('stopped');
     });
 
     it('ignores updates for points that are not in the listed group', async () => {
@@ -141,7 +166,7 @@ describe('PointList', () => {
       // same point name, but a sibling group's point
       hub.push({ ...BY_NAME, groupId: 2 });
       // by name only, and no such point here
-      hub.push({ groupId: 1, pointName: 'pressure', value: 1013, updatedAt: BY_NAME.updatedAt });
+      hub.push({ groupId: 1, pointName: 'pressure', value: '1013', updatedAt: BY_NAME.updatedAt });
       fixture.detectChanges();
 
       expect(component.points()).toBe(before);
@@ -166,17 +191,17 @@ describe('PointList', () => {
       // the snapshot was read before that write landed
       httpMock.expectOne('/api/point-groups/1/points').flush([TEMPERATURE]);
 
-      expect(component.points()[0].scalarValue).toBe(23);
+      expect(component.points()[0].value).toBe('23');
     });
 
     it('reloads the points when the hub (re)connects, to catch up on missed updates', async () => {
       await loadPoints();
 
       hub.reconnect();
-      httpMock.expectOne('/api/point-groups/1/points').flush([{ ...TEMPERATURE, scalarValue: 30 }]);
+      httpMock.expectOne('/api/point-groups/1/points').flush([{ ...TEMPERATURE, value: '30' }]);
       await fixture.whenStable();
 
-      expect(component.points()[0].scalarValue).toBe(30);
+      expect(component.points()[0].value).toBe('30');
     });
   });
 

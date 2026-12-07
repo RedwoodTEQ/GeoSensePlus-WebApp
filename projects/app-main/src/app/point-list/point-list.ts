@@ -1,5 +1,5 @@
 import { Component, effect, inject, input } from '@angular/core';
-import { DatePipe, JsonPipe } from '@angular/common';
+import { DatePipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { MatTableModule } from '@angular/material/table';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -10,7 +10,7 @@ import { PointListHttpService } from '../api/point-list/point-list.http';
 
 @Component({
   selector: 'app-point-list',
-  imports: [ MatTableModule, JsonPipe, DatePipe, RouterLink ],
+  imports: [ MatTableModule, DatePipe, RouterLink ],
   templateUrl: './point-list.html',
   styleUrl: './point-list.scss'
 })
@@ -34,7 +34,7 @@ export class PointList {
   readonly error = this.api.error;
   readonly hasError = this.api.hasError;
 
-  readonly displayedColumns = ['id', 'name', 'description', 'value', 'createdAt', 'updatedAt'];
+  readonly displayedColumns = ['id', 'name', 'description', 'valueType', 'value', 'createdAt', 'updatedAt'];
 
   constructor() {
     // (re)load whenever the selected group changes or the parent bumps the

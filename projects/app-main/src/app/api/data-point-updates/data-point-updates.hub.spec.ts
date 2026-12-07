@@ -2,13 +2,15 @@ import { TestBed } from '@angular/core/testing';
 import { HubConnection, HubConnectionState } from '@microsoft/signalr';
 
 import { DataPointUpdatesHubService, PointUpdate } from './data-point-updates.hub';
+import { DataPointValueType } from '../openapi/generated';
 
 /** A `ReceivePointUpdate` payload as the server sends it (REST-originated). */
 const BY_ID: PointUpdate = {
   pointId: 10,
   groupId: 1,
   pointName: 'temperature',
-  value: 22,
+  valueType: DataPointValueType.Numeric,
+  value: '22',
   updatedAt: '2026-12-06T10:00:00Z',
 };
 

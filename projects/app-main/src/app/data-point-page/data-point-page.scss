@@ -46,6 +46,11 @@
   mat-form-field {
     width: 100%;
   }
+
+  .value-toggle {
+    // line the toggle up with the form fields above it
+    margin: 20px 0 4px;
+  }
 }
 
 .actions {

@@ -3,12 +3,19 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { catchError, tap, throwError } from 'rxjs';
 
-import { BASE_PATH, Configuration, DataPoint, DataPointsService } from '../openapi/generated';
+import { BASE_PATH, Configuration, DataPointResponse, DataPointsService } from '../openapi/generated';
 
-/** The editable subset of a data point's fields. */
+/**
+ * The editable subset of a data point's fields. The value is sent typed by
+ * the point's value type — exactly one of the three value fields, and none
+ * of them to keep the value unchanged.
+ */
 export interface DataPointChanges {
   name: string;
   description: string;
+  scalarValue?: number;
+  stringValue?: string;
+  booleanValue?: boolean;
 }
 
 /**
@@ -30,7 +37,7 @@ export class DataPointHttpService {
   private readonly basePathToken = inject(BASE_PATH, { optional: true });
 
   // Signals for reactive state management
-  private readonly _point = signal<DataPoint | null>(null);
+  private readonly _point = signal<DataPointResponse | null>(null);
   private readonly _loading = signal(false);
   private readonly _saving = signal(false);
   private readonly _error = signal<string | null>(null);
@@ -46,7 +53,7 @@ export class DataPointHttpService {
    * Fetch a single data point.
    * GET /api/data-points/{id}
    */
-  getPoint(id: number): Observable<DataPoint> {
+  getPoint(id: number): Observable<DataPointResponse> {
     this._loading.set(true);
     this._error.set(null);
 
@@ -66,16 +73,22 @@ export class DataPointHttpService {
    * Update a data point's editable fields.
    * PUT /api/data-points/{id}
    *
-   * `scalarValue` is intentionally omitted — only name and description
-   * are editable from the data point page.
+   * A value field is only sent when the caller provides one: the server
+   * applies only provided values and cannot clear a value.
    */
-  updatePoint(id: number, changes: DataPointChanges): Observable<DataPoint> {
+  updatePoint(id: number, changes: DataPointChanges): Observable<DataPointResponse> {
     this._saving.set(true);
     this._error.set(null);
 
     return this.dataPointsApi.apiDataPointsIdPut({
       id,
-      updatePointRequest: { name: changes.name, description: changes.description }
+      updatePointRequest: {
+        name: changes.name,
+        description: changes.description,
+        ...(changes.scalarValue !== undefined && { scalarValue: changes.scalarValue }),
+        ...(changes.stringValue !== undefined && { stringValue: changes.stringValue }),
+        ...(changes.booleanValue !== undefined && { booleanValue: changes.booleanValue }),
+      },
     }).pipe(
       tap(point => {
         this._point.set(point);

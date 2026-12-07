@@ -8,7 +8,7 @@ import {
   LogLevel,
 } from '@microsoft/signalr';
 
-import { BASE_PATH } from '../openapi/generated';
+import { BASE_PATH, DataPointValueType } from '../openapi/generated';
 
 /**
  * One `ReceivePointUpdate` payload, as pushed by the server-side
@@ -24,8 +24,19 @@ export interface PointUpdate {
   groupId: number;
   /** unique within the parent group */
   pointName: string;
-  /** new scalar value */
-  value: number;
+  /**
+   * The point's value type. Like `pointId`, present on REST-originated
+   * updates and OMITTED on MQTT-originated ones — a client that knows its
+   * points doesn't need it, since the type never changes for a point.
+   */
+  valueType?: DataPointValueType;
+  /**
+   * New value as display text: a number in the server's invariant format
+   * ("23.5"), "true" / "false", or the text of a string point. An
+   * MQTT-originated update carries the payload's text, which can differ
+   * cosmetically from the stored one ("007" vs "7").
+   */
+  value: string;
   /** ISO-8601 UTC timestamp of the server-side write */
   updatedAt: string;
 }
