@@ -23,7 +23,7 @@ import { ApiInfluxMetricUnitRangeGetRangeParameter } from '../model/api-influx-m
 // @ts-ignore
 import { ApplyTemplateRequest } from '../model/apply-template-request';
 // @ts-ignore
-import { DataPoint } from '../model/data-point';
+import { DataPointResponse } from '../model/data-point-response';
 // @ts-ignore
 import { MoveGroupRequest } from '../model/move-group-request';
 // @ts-ignore
@@ -433,9 +433,9 @@ export class PointGroupsService extends BaseService {
      * @param reportProgress flag to report request and response progress.
      * @param options additional options
      */
-    public apiPointGroupsIdPointsGet(requestParameters: ApiPointGroupsIdPointsGetRequestParams, observe?: 'body', reportProgress?: boolean, options?: {httpHeaderAccept?: 'text/plain' | 'application/json' | 'text/json', context?: HttpContext, transferCache?: boolean}): Observable<Array<DataPoint>>;
-    public apiPointGroupsIdPointsGet(requestParameters: ApiPointGroupsIdPointsGetRequestParams, observe?: 'response', reportProgress?: boolean, options?: {httpHeaderAccept?: 'text/plain' | 'application/json' | 'text/json', context?: HttpContext, transferCache?: boolean}): Observable<HttpResponse<Array<DataPoint>>>;
-    public apiPointGroupsIdPointsGet(requestParameters: ApiPointGroupsIdPointsGetRequestParams, observe?: 'events', reportProgress?: boolean, options?: {httpHeaderAccept?: 'text/plain' | 'application/json' | 'text/json', context?: HttpContext, transferCache?: boolean}): Observable<HttpEvent<Array<DataPoint>>>;
+    public apiPointGroupsIdPointsGet(requestParameters: ApiPointGroupsIdPointsGetRequestParams, observe?: 'body', reportProgress?: boolean, options?: {httpHeaderAccept?: 'text/plain' | 'application/json' | 'text/json', context?: HttpContext, transferCache?: boolean}): Observable<Array<DataPointResponse>>;
+    public apiPointGroupsIdPointsGet(requestParameters: ApiPointGroupsIdPointsGetRequestParams, observe?: 'response', reportProgress?: boolean, options?: {httpHeaderAccept?: 'text/plain' | 'application/json' | 'text/json', context?: HttpContext, transferCache?: boolean}): Observable<HttpResponse<Array<DataPointResponse>>>;
+    public apiPointGroupsIdPointsGet(requestParameters: ApiPointGroupsIdPointsGetRequestParams, observe?: 'events', reportProgress?: boolean, options?: {httpHeaderAccept?: 'text/plain' | 'application/json' | 'text/json', context?: HttpContext, transferCache?: boolean}): Observable<HttpEvent<Array<DataPointResponse>>>;
     public apiPointGroupsIdPointsGet(requestParameters: ApiPointGroupsIdPointsGetRequestParams, observe: any = 'body', reportProgress: boolean = false, options?: {httpHeaderAccept?: 'text/plain' | 'application/json' | 'text/json', context?: HttpContext, transferCache?: boolean}): Observable<any> {
         const id = requestParameters?.id;
         if (id === null || id === undefined) {
@@ -471,7 +471,7 @@ export class PointGroupsService extends BaseService {
 
         let localVarPath = `/api/point-groups/${this.configuration.encodeParam({name: "id", value: id, in: "path", style: "simple", explode: false, dataType: "ApiInfluxMetricUnitRangeGetRangeParameter", dataFormat: "int32"})}/points`;
         const { basePath, withCredentials } = this.configuration;
-        return this.httpClient.request<Array<DataPoint>>('get', `${basePath}${localVarPath}`,
+        return this.httpClient.request<Array<DataPointResponse>>('get', `${basePath}${localVarPath}`,
             {
                 context: localVarHttpContext,
                 responseType: <any>responseType_,

@@ -25,8 +25,8 @@ model/create-outbound-client-request.ts
 model/create-point-request-scalar-value.ts
 model/create-point-request.ts
 model/create-template-request.ts
-model/data-channel.ts
-model/data-point.ts
+model/data-point-response.ts
+model/data-point-value-type.ts
 model/models.ts
 model/move-group-request.ts
 model/move-points-request.ts

@@ -14,5 +14,7 @@ export interface UpdatePointRequest {
     name?: string | null;
     description?: string | null;
     scalarValue?: CreatePointRequestScalarValue | null;
+    stringValue?: string | null;
+    booleanValue?: boolean | null;
 }
 

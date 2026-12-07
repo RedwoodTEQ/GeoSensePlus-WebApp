@@ -7,11 +7,15 @@
  * https://openapi-generator.tech
  * Do not edit the class manually.
  */
+import { DataPointValueType } from './data-point-value-type';
 import { ApiInfluxMetricUnitRangeGetRangeParameter } from './api-influx-metric-unit-range-get-range-parameter';
 
 
 export interface AddPointsRequest { 
     names: Array<string> | null;
     groupId: ApiInfluxMetricUnitRangeGetRangeParameter;
+    valueType?: DataPointValueType;
 }
+
+
 

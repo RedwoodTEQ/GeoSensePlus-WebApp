@@ -23,7 +23,7 @@ import { ApiInfluxMetricUnitRangeGetRangeParameter } from '../model/api-influx-m
 // @ts-ignore
 import { CreatePointRequest } from '../model/create-point-request';
 // @ts-ignore
-import { DataPoint } from '../model/data-point';
+import { DataPointResponse } from '../model/data-point-response';
 // @ts-ignore
 import { MovePointsRequest } from '../model/move-points-request';
 // @ts-ignore
@@ -81,9 +81,9 @@ export class DataPointsService extends BaseService {
      * @param reportProgress flag to report request and response progress.
      * @param options additional options
      */
-    public apiDataPointsBatchPost(requestParameters: ApiDataPointsBatchPostRequestParams, observe?: 'body', reportProgress?: boolean, options?: {httpHeaderAccept?: 'text/plain' | 'application/json' | 'text/json', context?: HttpContext, transferCache?: boolean}): Observable<Array<DataPoint>>;
-    public apiDataPointsBatchPost(requestParameters: ApiDataPointsBatchPostRequestParams, observe?: 'response', reportProgress?: boolean, options?: {httpHeaderAccept?: 'text/plain' | 'application/json' | 'text/json', context?: HttpContext, transferCache?: boolean}): Observable<HttpResponse<Array<DataPoint>>>;
-    public apiDataPointsBatchPost(requestParameters: ApiDataPointsBatchPostRequestParams, observe?: 'events', reportProgress?: boolean, options?: {httpHeaderAccept?: 'text/plain' | 'application/json' | 'text/json', context?: HttpContext, transferCache?: boolean}): Observable<HttpEvent<Array<DataPoint>>>;
+    public apiDataPointsBatchPost(requestParameters: ApiDataPointsBatchPostRequestParams, observe?: 'body', reportProgress?: boolean, options?: {httpHeaderAccept?: 'text/plain' | 'application/json' | 'text/json', context?: HttpContext, transferCache?: boolean}): Observable<Array<DataPointResponse>>;
+    public apiDataPointsBatchPost(requestParameters: ApiDataPointsBatchPostRequestParams, observe?: 'response', reportProgress?: boolean, options?: {httpHeaderAccept?: 'text/plain' | 'application/json' | 'text/json', context?: HttpContext, transferCache?: boolean}): Observable<HttpResponse<Array<DataPointResponse>>>;
+    public apiDataPointsBatchPost(requestParameters: ApiDataPointsBatchPostRequestParams, observe?: 'events', reportProgress?: boolean, options?: {httpHeaderAccept?: 'text/plain' | 'application/json' | 'text/json', context?: HttpContext, transferCache?: boolean}): Observable<HttpEvent<Array<DataPointResponse>>>;
     public apiDataPointsBatchPost(requestParameters: ApiDataPointsBatchPostRequestParams, observe: any = 'body', reportProgress: boolean = false, options?: {httpHeaderAccept?: 'text/plain' | 'application/json' | 'text/json', context?: HttpContext, transferCache?: boolean}): Observable<any> {
         const addPointsRequest = requestParameters?.addPointsRequest;
         if (addPointsRequest === null || addPointsRequest === undefined) {
@@ -130,7 +130,7 @@ export class DataPointsService extends BaseService {
 
         let localVarPath = `/api/data-points/batch`;
         const { basePath, withCredentials } = this.configuration;
-        return this.httpClient.request<Array<DataPoint>>('post', `${basePath}${localVarPath}`,
+        return this.httpClient.request<Array<DataPointResponse>>('post', `${basePath}${localVarPath}`,
             {
                 context: localVarHttpContext,
                 body: addPointsRequest,
@@ -218,9 +218,9 @@ export class DataPointsService extends BaseService {
      * @param reportProgress flag to report request and response progress.
      * @param options additional options
      */
-    public apiDataPointsIdGet(requestParameters: ApiDataPointsIdGetRequestParams, observe?: 'body', reportProgress?: boolean, options?: {httpHeaderAccept?: 'text/plain' | 'application/json' | 'text/json', context?: HttpContext, transferCache?: boolean}): Observable<DataPoint>;
-    public apiDataPointsIdGet(requestParameters: ApiDataPointsIdGetRequestParams, observe?: 'response', reportProgress?: boolean, options?: {httpHeaderAccept?: 'text/plain' | 'application/json' | 'text/json', context?: HttpContext, transferCache?: boolean}): Observable<HttpResponse<DataPoint>>;
-    public apiDataPointsIdGet(requestParameters: ApiDataPointsIdGetRequestParams, observe?: 'events', reportProgress?: boolean, options?: {httpHeaderAccept?: 'text/plain' | 'application/json' | 'text/json', context?: HttpContext, transferCache?: boolean}): Observable<HttpEvent<DataPoint>>;
+    public apiDataPointsIdGet(requestParameters: ApiDataPointsIdGetRequestParams, observe?: 'body', reportProgress?: boolean, options?: {httpHeaderAccept?: 'text/plain' | 'application/json' | 'text/json', context?: HttpContext, transferCache?: boolean}): Observable<DataPointResponse>;
+    public apiDataPointsIdGet(requestParameters: ApiDataPointsIdGetRequestParams, observe?: 'response', reportProgress?: boolean, options?: {httpHeaderAccept?: 'text/plain' | 'application/json' | 'text/json', context?: HttpContext, transferCache?: boolean}): Observable<HttpResponse<DataPointResponse>>;
+    public apiDataPointsIdGet(requestParameters: ApiDataPointsIdGetRequestParams, observe?: 'events', reportProgress?: boolean, options?: {httpHeaderAccept?: 'text/plain' | 'application/json' | 'text/json', context?: HttpContext, transferCache?: boolean}): Observable<HttpEvent<DataPointResponse>>;
     public apiDataPointsIdGet(requestParameters: ApiDataPointsIdGetRequestParams, observe: any = 'body', reportProgress: boolean = false, options?: {httpHeaderAccept?: 'text/plain' | 'application/json' | 'text/json', context?: HttpContext, transferCache?: boolean}): Observable<any> {
         const id = requestParameters?.id;
         if (id === null || id === undefined) {
@@ -256,7 +256,7 @@ export class DataPointsService extends BaseService {
 
         let localVarPath = `/api/data-points/${this.configuration.encodeParam({name: "id", value: id, in: "path", style: "simple", explode: false, dataType: "ApiInfluxMetricUnitRangeGetRangeParameter", dataFormat: "int32"})}`;
         const { basePath, withCredentials } = this.configuration;
-        return this.httpClient.request<DataPoint>('get', `${basePath}${localVarPath}`,
+        return this.httpClient.request<DataPointResponse>('get', `${basePath}${localVarPath}`,
             {
                 context: localVarHttpContext,
                 responseType: <any>responseType_,
@@ -334,9 +334,9 @@ export class DataPointsService extends BaseService {
      * @param reportProgress flag to report request and response progress.
      * @param options additional options
      */
-    public apiDataPointsIdPut(requestParameters: ApiDataPointsIdPutRequestParams, observe?: 'body', reportProgress?: boolean, options?: {httpHeaderAccept?: 'text/plain' | 'application/json' | 'text/json', context?: HttpContext, transferCache?: boolean}): Observable<DataPoint>;
-    public apiDataPointsIdPut(requestParameters: ApiDataPointsIdPutRequestParams, observe?: 'response', reportProgress?: boolean, options?: {httpHeaderAccept?: 'text/plain' | 'application/json' | 'text/json', context?: HttpContext, transferCache?: boolean}): Observable<HttpResponse<DataPoint>>;
-    public apiDataPointsIdPut(requestParameters: ApiDataPointsIdPutRequestParams, observe?: 'events', reportProgress?: boolean, options?: {httpHeaderAccept?: 'text/plain' | 'application/json' | 'text/json', context?: HttpContext, transferCache?: boolean}): Observable<HttpEvent<DataPoint>>;
+    public apiDataPointsIdPut(requestParameters: ApiDataPointsIdPutRequestParams, observe?: 'body', reportProgress?: boolean, options?: {httpHeaderAccept?: 'text/plain' | 'application/json' | 'text/json', context?: HttpContext, transferCache?: boolean}): Observable<DataPointResponse>;
+    public apiDataPointsIdPut(requestParameters: ApiDataPointsIdPutRequestParams, observe?: 'response', reportProgress?: boolean, options?: {httpHeaderAccept?: 'text/plain' | 'application/json' | 'text/json', context?: HttpContext, transferCache?: boolean}): Observable<HttpResponse<DataPointResponse>>;
+    public apiDataPointsIdPut(requestParameters: ApiDataPointsIdPutRequestParams, observe?: 'events', reportProgress?: boolean, options?: {httpHeaderAccept?: 'text/plain' | 'application/json' | 'text/json', context?: HttpContext, transferCache?: boolean}): Observable<HttpEvent<DataPointResponse>>;
     public apiDataPointsIdPut(requestParameters: ApiDataPointsIdPutRequestParams, observe: any = 'body', reportProgress: boolean = false, options?: {httpHeaderAccept?: 'text/plain' | 'application/json' | 'text/json', context?: HttpContext, transferCache?: boolean}): Observable<any> {
         const id = requestParameters?.id;
         if (id === null || id === undefined) {
@@ -387,7 +387,7 @@ export class DataPointsService extends BaseService {
 
         let localVarPath = `/api/data-points/${this.configuration.encodeParam({name: "id", value: id, in: "path", style: "simple", explode: false, dataType: "ApiInfluxMetricUnitRangeGetRangeParameter", dataFormat: "int32"})}`;
         const { basePath, withCredentials } = this.configuration;
-        return this.httpClient.request<DataPoint>('put', `${basePath}${localVarPath}`,
+        return this.httpClient.request<DataPointResponse>('put', `${basePath}${localVarPath}`,
             {
                 context: localVarHttpContext,
                 body: updatePointRequest,
@@ -475,9 +475,9 @@ export class DataPointsService extends BaseService {
      * @param reportProgress flag to report request and response progress.
      * @param options additional options
      */
-    public apiDataPointsPost(requestParameters: ApiDataPointsPostRequestParams, observe?: 'body', reportProgress?: boolean, options?: {httpHeaderAccept?: 'text/plain' | 'application/json' | 'text/json', context?: HttpContext, transferCache?: boolean}): Observable<DataPoint>;
-    public apiDataPointsPost(requestParameters: ApiDataPointsPostRequestParams, observe?: 'response', reportProgress?: boolean, options?: {httpHeaderAccept?: 'text/plain' | 'application/json' | 'text/json', context?: HttpContext, transferCache?: boolean}): Observable<HttpResponse<DataPoint>>;
-    public apiDataPointsPost(requestParameters: ApiDataPointsPostRequestParams, observe?: 'events', reportProgress?: boolean, options?: {httpHeaderAccept?: 'text/plain' | 'application/json' | 'text/json', context?: HttpContext, transferCache?: boolean}): Observable<HttpEvent<DataPoint>>;
+    public apiDataPointsPost(requestParameters: ApiDataPointsPostRequestParams, observe?: 'body', reportProgress?: boolean, options?: {httpHeaderAccept?: 'text/plain' | 'application/json' | 'text/json', context?: HttpContext, transferCache?: boolean}): Observable<DataPointResponse>;
+    public apiDataPointsPost(requestParameters: ApiDataPointsPostRequestParams, observe?: 'response', reportProgress?: boolean, options?: {httpHeaderAccept?: 'text/plain' | 'application/json' | 'text/json', context?: HttpContext, transferCache?: boolean}): Observable<HttpResponse<DataPointResponse>>;
+    public apiDataPointsPost(requestParameters: ApiDataPointsPostRequestParams, observe?: 'events', reportProgress?: boolean, options?: {httpHeaderAccept?: 'text/plain' | 'application/json' | 'text/json', context?: HttpContext, transferCache?: boolean}): Observable<HttpEvent<DataPointResponse>>;
     public apiDataPointsPost(requestParameters: ApiDataPointsPostRequestParams, observe: any = 'body', reportProgress: boolean = false, options?: {httpHeaderAccept?: 'text/plain' | 'application/json' | 'text/json', context?: HttpContext, transferCache?: boolean}): Observable<any> {
         const createPointRequest = requestParameters?.createPointRequest;
         if (createPointRequest === null || createPointRequest === undefined) {
@@ -524,7 +524,7 @@ export class DataPointsService extends BaseService {
 
         let localVarPath = `/api/data-points`;
         const { basePath, withCredentials } = this.configuration;
-        return this.httpClient.request<DataPoint>('post', `${basePath}${localVarPath}`,
+        return this.httpClient.request<DataPointResponse>('post', `${basePath}${localVarPath}`,
             {
                 context: localVarHttpContext,
                 body: createPointRequest,

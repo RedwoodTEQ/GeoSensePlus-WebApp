@@ -217,17 +217,17 @@
             "content": {
               "text/plain": {
                 "schema": {
-                  "$ref": "#/components/schemas/DataPoint"
+                  "$ref": "#/components/schemas/DataPointResponse"
                 }
               },
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/DataPoint"
+                  "$ref": "#/components/schemas/DataPointResponse"
                 }
               },
               "text/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/DataPoint"
+                  "$ref": "#/components/schemas/DataPointResponse"
                 }
               }
             }
@@ -334,7 +334,7 @@
                 "schema": {
                   "type": "array",
                   "items": {
-                    "$ref": "#/components/schemas/DataPoint"
+                    "$ref": "#/components/schemas/DataPointResponse"
                   }
                 }
               },
@@ -342,7 +342,7 @@
                 "schema": {
                   "type": "array",
                   "items": {
-                    "$ref": "#/components/schemas/DataPoint"
+                    "$ref": "#/components/schemas/DataPointResponse"
                   }
                 }
               },
@@ -350,7 +350,7 @@
                 "schema": {
                   "type": "array",
                   "items": {
-                    "$ref": "#/components/schemas/DataPoint"
+                    "$ref": "#/components/schemas/DataPointResponse"
                   }
                 }
               }
@@ -441,17 +441,17 @@
             "content": {
               "text/plain": {
                 "schema": {
-                  "$ref": "#/components/schemas/DataPoint"
+                  "$ref": "#/components/schemas/DataPointResponse"
                 }
               },
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/DataPoint"
+                  "$ref": "#/components/schemas/DataPointResponse"
                 }
               },
               "text/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/DataPoint"
+                  "$ref": "#/components/schemas/DataPointResponse"
                 }
               }
             }
@@ -487,17 +487,17 @@
             "content": {
               "text/plain": {
                 "schema": {
-                  "$ref": "#/components/schemas/DataPoint"
+                  "$ref": "#/components/schemas/DataPointResponse"
                 }
               },
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/DataPoint"
+                  "$ref": "#/components/schemas/DataPointResponse"
                 }
               },
               "text/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/DataPoint"
+                  "$ref": "#/components/schemas/DataPointResponse"
                 }
               }
             }
@@ -1596,7 +1596,7 @@
                 "schema": {
                   "type": "array",
                   "items": {
-                    "$ref": "#/components/schemas/DataPoint"
+                    "$ref": "#/components/schemas/DataPointResponse"
                   }
                 }
               },
@@ -1604,7 +1604,7 @@
                 "schema": {
                   "type": "array",
                   "items": {
-                    "$ref": "#/components/schemas/DataPoint"
+                    "$ref": "#/components/schemas/DataPointResponse"
                   }
                 }
               },
@@ -1612,7 +1612,7 @@
                 "schema": {
                   "type": "array",
                   "items": {
-                    "$ref": "#/components/schemas/DataPoint"
+                    "$ref": "#/components/schemas/DataPointResponse"
                   }
                 }
               }
@@ -1967,6 +1967,9 @@
               }
             ],
             "format": "int32"
+          },
+          "valueType": {
+            "$ref": "#/components/schemas/DataPointValueType"
           }
         }
       },
@@ -2064,6 +2067,9 @@
             "type": "string",
             "nullable": true
           },
+          "valueType": {
+            "$ref": "#/components/schemas/DataPointValueType"
+          },
           "scalarValue": {
             "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
             "anyOf": [
@@ -2081,6 +2087,14 @@
               }
             ],
             "format": "double",
+            "nullable": true
+          },
+          "stringValue": {
+            "type": "string",
+            "nullable": true
+          },
+          "booleanValue": {
+            "type": "boolean",
             "nullable": true
           }
         }
@@ -2102,24 +2116,19 @@
           "definition": { }
         }
       },
-      "DataChannel": {
+      "DataPointResponse": {
+        "required": [
+          "id",
+          "parentId",
+          "name",
+          "description",
+          "valueType",
+          "value",
+          "createdAt",
+          "updatedAt"
+        ],
         "type": "object",
         "properties": {
-          "configuration": {
-            "$ref": "#/components/schemas/JsonDocument"
-          },
-          "dataPointId": {
-            "pattern": "^-?(?:0|[1-9]\\d*)$",
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "string"
-              }
-            ],
-            "format": "int32"
-          },
           "id": {
             "pattern": "^-?(?:0|[1-9]\\d*)$",
             "anyOf": [
@@ -2131,40 +2140,6 @@
               }
             ],
             "format": "int32"
-          },
-          "name": {
-            "type": "string",
-            "nullable": true
-          },
-          "description": {
-            "type": "string",
-            "nullable": true
-          },
-          "createdAt": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "updatedAt": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "isDeleted": {
-            "type": "boolean"
-          }
-        }
-      },
-      "DataPoint": {
-        "required": [
-          "parentId"
-        ],
-        "type": "object",
-        "properties": {
-          "dataChannels": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/DataChannel"
-            },
-            "nullable": true
           },
           "parentId": {
             "pattern": "^-?(?:0|[1-9]\\d*)$",
@@ -2178,42 +2153,18 @@
             ],
             "format": "int32"
           },
-          "scalarValue": {
-            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "string"
-              },
-              {
-                "enum": [
-                  null
-                ],
-                "nullable": true
-              }
-            ],
-            "format": "double",
-            "nullable": true
-          },
-          "id": {
-            "pattern": "^-?(?:0|[1-9]\\d*)$",
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "string"
-              }
-            ],
-            "format": "int32"
-          },
           "name": {
             "type": "string",
             "nullable": true
           },
           "description": {
+            "type": "string",
+            "nullable": true
+          },
+          "valueType": {
+            "$ref": "#/components/schemas/DataPointValueType"
+          },
+          "value": {
             "type": "string",
             "nullable": true
           },
@@ -2224,11 +2175,15 @@
           "updatedAt": {
             "type": "string",
             "format": "date-time"
-          },
-          "isDeleted": {
-            "type": "boolean"
           }
         }
+      },
+      "DataPointValueType": {
+        "enum": [
+          "numeric",
+          "string",
+          "boolean"
+        ]
       },
       "JsonDocument": { },
       "MoveGroupRequest": {
@@ -2587,6 +2542,14 @@
               }
             ],
             "format": "double",
+            "nullable": true
+          },
+          "stringValue": {
+            "type": "string",
+            "nullable": true
+          },
+          "booleanValue": {
+            "type": "boolean",
             "nullable": true
           }
         }

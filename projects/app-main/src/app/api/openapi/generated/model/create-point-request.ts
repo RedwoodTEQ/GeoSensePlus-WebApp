@@ -7,6 +7,7 @@
  * https://openapi-generator.tech
  * Do not edit the class manually.
  */
+import { DataPointValueType } from './data-point-value-type';
 import { CreatePointRequestScalarValue } from './create-point-request-scalar-value';
 import { ApiInfluxMetricUnitRangeGetRangeParameter } from './api-influx-metric-unit-range-get-range-parameter';
 
@@ -15,6 +16,11 @@ export interface CreatePointRequest {
     name: string | null;
     groupId: ApiInfluxMetricUnitRangeGetRangeParameter;
     description?: string | null;
+    valueType?: DataPointValueType;
     scalarValue?: CreatePointRequestScalarValue | null;
+    stringValue?: string | null;
+    booleanValue?: boolean | null;
 }
+
+
 
