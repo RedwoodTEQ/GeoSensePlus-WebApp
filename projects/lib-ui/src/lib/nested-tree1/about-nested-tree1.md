@@ -35,7 +35,7 @@ export class SomePage {
   onExpandedChanged(e: {id: number, expand: boolean}) { /* keep your own expand state */ }
   onMenuAction(e: TreeMenuEvent) {
     // e.node — the node the menu was opened on
-    // e.action — 'add' | 'delete' | 'rename'
+    // e.action — 'add' | 'delete' | 'rename' | 'apply-template'
   }
 }
 ```
@@ -51,7 +51,8 @@ export class SomePage {
 
 - **Click a row** → the row stays highlighted and `nodeClicked` emits the node.
 - **Right-click a row** → a small context menu opens at the cursor with
-  `add` / `delete` / `rename`. Picking an item emits `menuAction` with the node
+  `add` / `delete` / `rename` / `apply-template` (item list via the `menuItems`
+  input). Picking an item emits `menuAction` with the node
   and the action; the component only reports, it does not change the data.
 - **Expand / collapse** → `expandedChanged` emits `{id, expand}` so the host can
   update its copy of the data (the tree renders from `isExpanded` on reload).

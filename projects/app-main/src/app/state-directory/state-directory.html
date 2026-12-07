@@ -25,13 +25,6 @@
           <button mat-stroked-button (click)="subscribe()" [disabled]="subscribing()">
             {{ subscribing() ? 'Subscribing…' : 'Subscribe' }}
           </button>
-          <button
-            mat-stroked-button
-            (click)="openApplyTemplateDialog()"
-            [disabled]="applying()"
-          >
-            {{ applying() ? 'Applying…' : 'Apply Template' }}
-          </button>
           <button mat-stroked-button (click)="toggleLive()" [class.live-on]="live()">
             {{ liveButtonLabel() }}
           </button>

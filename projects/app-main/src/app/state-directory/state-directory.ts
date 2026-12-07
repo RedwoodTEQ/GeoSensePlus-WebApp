@@ -29,9 +29,10 @@ export class StateDirectory implements AfterViewInit, OnDestroy {
 
   /** items of the tree's node context menu, bound to lib-nested-tree1 */
   readonly treeMenuItems: TreeMenuItem[] = [
-    { action: 'add',    label: 'Add Group' },
-    { action: 'delete', label: 'Delete Group' },
-    { action: 'rename', label: 'Rename Group' },
+    { action: 'add',             label: 'Add Group' },
+    { action: 'delete',          label: 'Delete Group' },
+    { action: 'rename',          label: 'Rename Group' },
+    { action: 'apply-template',  label: 'Apply Template' },
   ];
 
   // the node clicked in the tree; the right pane lists its points
@@ -134,38 +135,42 @@ export class StateDirectory implements AfterViewInit, OnDestroy {
     void this.hub.stop();
   }
 
-  /** Open the apply-template dialog and apply the picked template. */
-  async openApplyTemplateDialog(): Promise<void> {
+  /**
+   * Open the apply-template dialog for `node` (default: the selected node)
+   * and apply the picked template to it.
+   */
+  async openApplyTemplateDialog(node?: NodeData | null): Promise<void> {
     if (this.applying()) return;
 
-    const node = this.selectedNode();
+    const target = node ?? this.selectedNode();
     const dialogRef = this.dialog.open<
       ApplyTemplateDialog,
       { groupName?: string },
       ApplyTemplateSelection | undefined
     >(ApplyTemplateDialog, {
       autoFocus: 'first-tabbable',
-      data: { groupName: node?.name },
+      data: { groupName: target?.name },
     });
 
     const selection = await firstValueFrom(dialogRef.afterClosed());
     if (!selection) return;
 
-    await this.applyTemplate(selection);
+    await this.applyTemplate(selection, target);
   }
 
   /**
-   * POST /api/point-groups/{id}/apply-template for the selected group, then
-   * reload the tree (the template may create sub-groups) and the point list.
+   * POST /api/point-groups/{id}/apply-template for `node` (default: the
+   * selected group), then reload the tree (the template may create
+   * sub-groups) and the point list.
    */
-  async applyTemplate(selection: ApplyTemplateSelection): Promise<void> {
-    const node = this.selectedNode();
-    if (!node || this.applying()) return;
+  async applyTemplate(selection: ApplyTemplateSelection, node?: NodeData | null): Promise<void> {
+    const target = node ?? this.selectedNode();
+    if (!target || this.applying()) return;
 
     this.applying.set(true);
     this.panelError.set(null);
     try {
-      await this.service.applyTemplate(node.id, {
+      await this.service.applyTemplate(target.id, {
         templateId: selection.templateId,
         name: selection.name,
         ...(selection.number !== undefined ? { number: selection.number } : {}),
@@ -222,6 +227,9 @@ export class StateDirectory implements AfterViewInit, OnDestroy {
     switch (event.action) {
       case 'add':
         void this.addGroupUnder(event.node);
+        break;
+      case 'apply-template':
+        void this.openApplyTemplateDialog(event.node);
         break;
       case 'delete':
       case 'rename':

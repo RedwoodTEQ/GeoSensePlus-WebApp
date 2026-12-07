@@ -239,10 +239,9 @@ describe('StateDirectory', () => {
       afterClosed: () => of({ templateId: 5, name: 'pump', number: 2 }),
     } as MatDialogRef<unknown>);
 
-    const buttons: HTMLElement[] = Array.from(fixture.nativeElement.querySelectorAll('button'));
-    const applyButton = buttons.find((b) => b.textContent?.includes('Apply Template'));
-    expect(applyButton).withContext('Apply Template button rendered in the panel').toBeTruthy();
-    applyButton!.click();
+    // the context-menu item picked on node 2 — the right-clicked node is
+    // the target, independent of the selection
+    component.onMenuAction({ node: { id: 2, name: 'Child', isExpanded: false }, action: 'apply-template' });
 
     // let the dialog-close promise resolve before the POST is issued
     await new Promise((resolve) => setTimeout(resolve, 0));
