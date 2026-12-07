@@ -3,7 +3,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatExpansionModule } from '@angular/material/expansion';
 import { MatDialog } from '@angular/material/dialog';
 import { firstValueFrom } from 'rxjs';
-import { VerticalSplit, NestedTree1, NodeData, TreeMenuEvent } from "@geosense-plus/lib-ui";
+import { VerticalSplit, NestedTree1, NodeData, TreeMenuEvent, TreeMenuItem } from "@geosense-plus/lib-ui";
 import { StateDirectoryService } from './state-directory.service';
 import { ApplyTemplateDialog, ApplyTemplateSelection } from './apply-template-dialog';
 import { PointList } from '../point-list/point-list';
@@ -26,6 +26,13 @@ export class StateDirectory implements AfterViewInit, OnDestroy {
   }
 
   @ViewChild('tree1') tree1: NestedTree1 | undefined;
+
+  /** items of the tree's node context menu, bound to lib-nested-tree1 */
+  readonly treeMenuItems: TreeMenuItem[] = [
+    { action: 'add',    label: 'Add Group' },
+    { action: 'delete', label: 'Delete Group' },
+    { action: 'rename', label: 'Rename Group' },
+  ];
 
   // the node clicked in the tree; the right pane lists its points
   // (the node's JSON itself goes to the browser console)

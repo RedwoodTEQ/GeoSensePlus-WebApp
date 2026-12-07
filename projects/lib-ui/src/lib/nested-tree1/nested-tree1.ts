@@ -6,6 +6,7 @@ import {
   inject,
   ViewChild,
   ViewRef,
+  input,
   output,
   signal
 } from '@angular/core';
@@ -25,6 +26,12 @@ export interface NodeData {
 
 /** actions offered by the node context menu */
 export type TreeMenuAction = 'add' | 'delete' | 'rename';
+
+/** one item of the node context menu */
+export interface TreeMenuItem {
+  action: TreeMenuAction;
+  label: string;
+}
 
 /** emitted when a context-menu item is picked for a node */
 export interface TreeMenuEvent {
@@ -71,6 +78,13 @@ export class NestedTree1 {
   }
 
   menuAction = output<TreeMenuEvent>();
+
+  /** context-menu items; hosts can override via [menuItems] binding */
+  menuItems = input<TreeMenuItem[]>([
+    { action: 'add',    label: 'Add Group' },
+    { action: 'delete', label: 'Delete Group' },
+    { action: 'rename', label: 'Rename Group' },
+  ]);
 
   /** the node the context menu was opened for (null while the menu is closed) */
   contextMenuNode = signal<NodeData | null>(null);

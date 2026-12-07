@@ -69,6 +69,12 @@ export class SomePage {
 | `selectNode(id, opts?)` | Select a node by id. `opts: {expandPath?: boolean, scroll?: boolean}` (both default to true). Returns `false` when the id is not in the data. |
 | `detectChanges()` | Manually run change detection, then apply `isExpanded` state again. |
 
+## Inputs
+
+| Input | Type | Description |
+|---|---|---|
+| `menuItems` | `TreeMenuItem[]` (`{action, label}`) | Items of the node context menu. Defaults to Add Group / Delete Group / Rename Group. |
+
 ## Outputs
 
 | Output | Emits |

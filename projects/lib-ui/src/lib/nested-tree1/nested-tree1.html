@@ -95,20 +95,16 @@
   The node it was opened for is recorded by (cdkContextMenuOpened), not passed through
   cdkContextMenuTriggerData: the CDK trigger builds its TemplatePortal once and reuses
   it, so that context is not refreshed on later opens of the same row.
+
+  The items come from the [menuItems] input (defaults: Add/Delete/Rename Group).
 -->
 <ng-template #contextMenuTemplate>
   <div class="tree-context-menu" cdkMenu>
-    <button type="button" cdkMenuItem class="tree-context-menu__item"
-            (click)="onMenuItemClicked('add')">
-      Add Group
-    </button>
-    <button type="button" cdkMenuItem class="tree-context-menu__item"
-            (click)="onMenuItemClicked('delete')">
-      Delete Group
-    </button>
-    <button type="button" cdkMenuItem class="tree-context-menu__item"
-            (click)="onMenuItemClicked('rename')">
-      Rename Group
-    </button>
+    @for (item of menuItems(); track item.action) {
+      <button type="button" cdkMenuItem class="tree-context-menu__item"
+              (click)="onMenuItemClicked(item.action)">
+        {{ item.label }}
+      </button>
+    }
   </div>
 </ng-template>
