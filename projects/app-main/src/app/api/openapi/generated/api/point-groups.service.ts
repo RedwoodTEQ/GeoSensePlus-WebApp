@@ -31,6 +31,10 @@ import { PointGroup } from '../model/point-group';
 // @ts-ignore
 import { PointGroupSubscription } from '../model/point-group-subscription';
 // @ts-ignore
+import { PointGroupTemplate } from '../model/point-group-template';
+// @ts-ignore
+import { SaveAsTemplateRequest } from '../model/save-as-template-request';
+// @ts-ignore
 import { UpdateGroupRequest } from '../model/update-group-request';
 
 // @ts-ignore
@@ -70,6 +74,11 @@ export interface ApiPointGroupsIdPointsGetRequestParams {
 export interface ApiPointGroupsIdPutRequestParams {
     id: ApiInfluxMetricUnitRangeGetRangeParameter;
     updateGroupRequest: UpdateGroupRequest;
+}
+
+export interface ApiPointGroupsIdSaveAsTemplatePostRequestParams {
+    id: ApiInfluxMetricUnitRangeGetRangeParameter;
+    saveAsTemplateRequest: SaveAsTemplateRequest;
 }
 
 export interface ApiPointGroupsIdSubscribePostRequestParams {
@@ -555,6 +564,80 @@ export class PointGroupsService extends BaseService {
             {
                 context: localVarHttpContext,
                 body: updateGroupRequest,
+                responseType: <any>responseType_,
+                ...(withCredentials ? { withCredentials } : {}),
+                headers: localVarHeaders,
+                observe: observe,
+                ...(localVarTransferCache !== undefined ? { transferCache: localVarTransferCache } : {}),
+                reportProgress: reportProgress
+            }
+        );
+    }
+
+    /**
+     * @endpoint post /api/point-groups/{id}/save-as-template
+     * @param requestParameters
+     * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
+     * @param reportProgress flag to report request and response progress.
+     * @param options additional options
+     */
+    public apiPointGroupsIdSaveAsTemplatePost(requestParameters: ApiPointGroupsIdSaveAsTemplatePostRequestParams, observe?: 'body', reportProgress?: boolean, options?: {httpHeaderAccept?: 'text/plain' | 'application/json' | 'text/json', context?: HttpContext, transferCache?: boolean}): Observable<PointGroupTemplate>;
+    public apiPointGroupsIdSaveAsTemplatePost(requestParameters: ApiPointGroupsIdSaveAsTemplatePostRequestParams, observe?: 'response', reportProgress?: boolean, options?: {httpHeaderAccept?: 'text/plain' | 'application/json' | 'text/json', context?: HttpContext, transferCache?: boolean}): Observable<HttpResponse<PointGroupTemplate>>;
+    public apiPointGroupsIdSaveAsTemplatePost(requestParameters: ApiPointGroupsIdSaveAsTemplatePostRequestParams, observe?: 'events', reportProgress?: boolean, options?: {httpHeaderAccept?: 'text/plain' | 'application/json' | 'text/json', context?: HttpContext, transferCache?: boolean}): Observable<HttpEvent<PointGroupTemplate>>;
+    public apiPointGroupsIdSaveAsTemplatePost(requestParameters: ApiPointGroupsIdSaveAsTemplatePostRequestParams, observe: any = 'body', reportProgress: boolean = false, options?: {httpHeaderAccept?: 'text/plain' | 'application/json' | 'text/json', context?: HttpContext, transferCache?: boolean}): Observable<any> {
+        const id = requestParameters?.id;
+        if (id === null || id === undefined) {
+            throw new Error('Required parameter id was null or undefined when calling apiPointGroupsIdSaveAsTemplatePost.');
+        }
+        const saveAsTemplateRequest = requestParameters?.saveAsTemplateRequest;
+        if (saveAsTemplateRequest === null || saveAsTemplateRequest === undefined) {
+            throw new Error('Required parameter saveAsTemplateRequest was null or undefined when calling apiPointGroupsIdSaveAsTemplatePost.');
+        }
+
+        let localVarHeaders = this.defaultHeaders;
+
+        const localVarHttpHeaderAcceptSelected: string | undefined = options?.httpHeaderAccept ?? this.configuration.selectHeaderAccept([
+            'text/plain',
+            'application/json',
+            'text/json'
+        ]);
+        if (localVarHttpHeaderAcceptSelected !== undefined) {
+            localVarHeaders = localVarHeaders.set('Accept', localVarHttpHeaderAcceptSelected);
+        }
+
+        const localVarHttpContext: HttpContext = options?.context ?? new HttpContext();
+
+        const localVarTransferCache: boolean = options?.transferCache ?? true;
+
+
+        // to determine the Content-Type header
+        const consumes: string[] = [
+            'application/json',
+            'text/json',
+            'application/*+json'
+        ];
+        const httpContentTypeSelected: string | undefined = this.configuration.selectHeaderContentType(consumes);
+        if (httpContentTypeSelected !== undefined) {
+            localVarHeaders = localVarHeaders.set('Content-Type', httpContentTypeSelected);
+        }
+
+        let responseType_: 'text' | 'json' | 'blob' = 'json';
+        if (localVarHttpHeaderAcceptSelected) {
+            if (localVarHttpHeaderAcceptSelected.startsWith('text')) {
+                responseType_ = 'text';
+            } else if (this.configuration.isJsonMime(localVarHttpHeaderAcceptSelected)) {
+                responseType_ = 'json';
+            } else {
+                responseType_ = 'blob';
+            }
+        }
+
+        let localVarPath = `/api/point-groups/${this.configuration.encodeParam({name: "id", value: id, in: "path", style: "simple", explode: false, dataType: "ApiInfluxMetricUnitRangeGetRangeParameter", dataFormat: "int32"})}/save-as-template`;
+        const { basePath, withCredentials } = this.configuration;
+        return this.httpClient.request<PointGroupTemplate>('post', `${basePath}${localVarPath}`,
+            {
+                context: localVarHttpContext,
+                body: saveAsTemplateRequest,
                 responseType: <any>responseType_,
                 ...(withCredentials ? { withCredentials } : {}),
                 headers: localVarHeaders,
