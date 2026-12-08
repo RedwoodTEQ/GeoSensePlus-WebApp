@@ -185,6 +185,16 @@ export class StateDirectoryService {
   }
 
   /**
+   * Delete the group on the server (DELETE /api/point-groups/{id}); with
+   * `deleteWithChildren` its whole sub-tree is removed too — then re-fetch
+   * the tree.
+   */
+  async deleteGroup(id: number, deleteWithChildren: boolean): Promise<void> {
+    await firstValueFrom(this.httpService.deleteGroup(id, deleteWithChildren));
+    await this.refreshData();
+  }
+
+  /**
    * The selected group's full path from its root.
    * GET /api/point-groups/{id}/path
    */

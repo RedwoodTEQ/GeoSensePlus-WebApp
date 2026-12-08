@@ -295,6 +295,63 @@ describe('StateDirectory', () => {
     expect(component.pointListReloadTick()).toBe(0);
   });
 
+  it('deletes the confirmed group with its subtree and clears the selection when it was deleted', async () => {
+    createComponent();
+    httpMock.expectOne('/api/point-groups').flush(FOREST);
+    await fixture.whenStable();
+
+    component.onNodeClicked({ id: 2, name: 'Child', isExpanded: false });
+    fixture.detectChanges();
+    httpMock.expectOne('/api/point-groups/2/points').flush([]);
+    httpMock.expectOne('/api/point-groups/2/path').flush('Root/Child');
+
+    spyOn(window, 'confirm').and.returnValue(true);
+    component.onMenuAction({
+      node: {
+        id: 2, name: 'Child', isExpanded: false,
+        children: [{ id: 3, name: 'GrandChild', isExpanded: false }],
+      },
+      action: 'delete',
+    });
+    expect(window.confirm).toHaveBeenCalledWith('Delete group "Child" and all its sub-groups?');
+
+    // let the handler's promise reach the HTTP call, then answer the DELETE
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    const delReq = httpMock.expectOne(
+      (req) => req.method === 'DELETE' && req.url === '/api/point-groups/2',
+    );
+    expect(delReq.request.params.get('deleteWithChildren')).toBe('true');
+    delReq.flush(null);
+
+    // deleteGroup() re-fetches the tree — now without the deleted subtree
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    httpMock.expectOne('/api/point-groups').flush([]);
+    // let the refresh continuation settle (reload + selection clear), then
+    // give the stability check a fresh macrotask to report on
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    // the selected node (2) was inside the deleted subtree: right pane emptied
+    expect(component.selectedNode()).toBeNull();
+    expect(TestBed.inject(StateDirectoryService).getSelectedNodeId()).toBeUndefined();
+    expect(fixture.nativeElement.querySelector('app-point-list')).toBeNull();
+  });
+
+  it('does not delete when the confirmation is dismissed', async () => {
+    createComponent();
+    httpMock.expectOne('/api/point-groups').flush(FOREST);
+    await fixture.whenStable();
+
+    spyOn(window, 'confirm').and.returnValue(false);
+    component.onMenuAction({ node: { id: 2, name: 'Child', isExpanded: false }, action: 'delete' });
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    fixture.detectChanges();
+
+    expect(window.confirm).toHaveBeenCalled();
+    // afterEach's httpMock.verify() asserts no DELETE was issued
+  });
+
   describe('live point values (data-points hub)', () => {
     /** Create the page, select a group and answer all of its initial requests. */
     async function openWithSelectedGroup(): Promise<void> {

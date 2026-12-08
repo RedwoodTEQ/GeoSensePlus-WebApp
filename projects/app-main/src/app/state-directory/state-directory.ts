@@ -232,6 +232,8 @@ export class StateDirectory implements AfterViewInit, OnDestroy {
         void this.openApplyTemplateDialog(event.node);
         break;
       case 'delete':
+        void this.deleteGroupUnder(event.node);
+        break;
       case 'rename':
         window.alert('not implemented yet');
         break;
@@ -245,6 +247,34 @@ export class StateDirectory implements AfterViewInit, OnDestroy {
 
     await this.service.addGroup(name.trim(), parent.id);
     this.tree1?.reloadData(this.service.getTreeData());
+  }
+
+  /** Confirm, then DELETE the group with its whole sub-tree, and refresh the tree. */
+  private async deleteGroupUnder(node: NodeData): Promise<void> {
+    if (!window.confirm(`Delete group "${node.name}" and all its sub-groups?`)) return;
+
+    try {
+      await this.service.deleteGroup(node.id, true);
+      this.tree1?.reloadData(this.service.getTreeData());
+
+      // the deleted sub-tree may contain the selected node: empty the right pane
+      if (this.isInSubtree(this.selectedNode(), node)) {
+        this.selectedNode.set(null);
+        this.service.clearSelectedNodeId();
+      }
+    } catch (err) {
+      // HTTP errors are already logged by the HTTP façade; anything else
+      // (e.g. a tree-refresh failure) surfaces here
+      console.error('[state-directory] delete failed:', err);
+      this.panelError.set('Failed to delete group');
+    }
+  }
+
+  /** Whether `candidate` is `root` itself or one of its descendants (by id). */
+  private isInSubtree(candidate: NodeData | null, root: NodeData): boolean {
+    if (!candidate) return false;
+    if (candidate.id === root.id) return true;
+    return (root.children ?? []).some((child) => this.isInSubtree(candidate, child));
   }
 
   // re-fetch the tree from the server and push it into the tree component

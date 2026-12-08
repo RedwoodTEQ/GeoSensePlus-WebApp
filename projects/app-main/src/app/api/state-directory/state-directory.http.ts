@@ -144,6 +144,24 @@ export class StateDirectoryHttpService {
   }
 
   /**
+   * Delete the group; with `deleteWithChildren` its whole sub-tree is
+   * removed too (`cascade=true`: physically, not soft-delete).
+   * DELETE /api/point-groups/{id}
+   */
+  deleteGroup(id: number, deleteWithChildren: boolean): Observable<any> {
+    this._error.set(null);
+
+    return this.pointGroupsApi
+      .apiPointGroupsIdDelete({ id, deleteWithChildren, cascade: true })
+      .pipe(
+        catchError((error: HttpErrorResponse) => {
+          this.handleError(error, 'Failed to delete group');
+          return throwError(() => error);
+        }),
+      );
+  }
+
+  /**
    * Clear current state (used for error recovery)
    */
   clearState() {
