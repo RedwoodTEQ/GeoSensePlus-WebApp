@@ -6,6 +6,7 @@ import { firstValueFrom } from 'rxjs';
 import { VerticalSplit, NestedTree1, NodeData, TreeMenuEvent, TreeMenuItem } from "@geosense-plus/lib-ui";
 import { StateDirectoryService } from './state-directory.service';
 import { ApplyTemplateDialog, ApplyTemplateSelection } from './apply-template-dialog';
+import { AddPointDialog, AddPointSelection } from './add-point-dialog';
 import { PointList } from '../point-list/point-list';
 import { DataPointUpdatesHubService } from '../api/data-point-updates/data-point-updates.hub';
 import type { PointGroupSubscription } from '../api/openapi/generated';
@@ -65,6 +66,8 @@ export class StateDirectory implements AfterViewInit, OnDestroy {
   });
   /** template application in flight (disables the Apply Template button) */
   readonly applying = signal(false);
+  /** point creation in flight (disables the Add Point button) */
+  readonly addingPoint = signal(false);
   /** bump to make app-point-list re-fetch its points */
   readonly pointListReloadTick = signal(0);
 
@@ -183,6 +186,49 @@ export class StateDirectory implements AfterViewInit, OnDestroy {
       this.panelError.set('Failed to apply template');
     } finally {
       this.applying.set(false);
+    }
+  }
+
+  /**
+   * Open the add-point dialog for the selected group and create the named
+   * point in it.
+   */
+  async openAddPointDialog(): Promise<void> {
+    const node = this.selectedNode();
+    if (!node || this.addingPoint()) return;
+
+    const dialogRef = this.dialog.open<
+      AddPointDialog,
+      { groupName?: string },
+      AddPointSelection | undefined
+    >(AddPointDialog, {
+      autoFocus: 'first-tabbable',
+      data: { groupName: node.name },
+    });
+
+    const selection = await firstValueFrom(dialogRef.afterClosed());
+    if (!selection) return;
+
+    await this.addPoint(selection, node);
+  }
+
+  /**
+   * POST /api/data-points to create the point in `node`'s group, then
+   * reload the point list (the group's points changed server-side).
+   */
+  async addPoint(selection: AddPointSelection, node: NodeData): Promise<void> {
+    if (this.addingPoint()) return;
+
+    this.addingPoint.set(true);
+    this.panelError.set(null);
+    try {
+      await this.service.createPoint(node.id, selection.name, selection.valueType);
+      this.pointListReloadTick.update(v => v + 1);
+    } catch {
+      // already logged by the HTTP façade
+      this.panelError.set('Failed to create point');
+    } finally {
+      this.addingPoint.set(false);
     }
   }
 

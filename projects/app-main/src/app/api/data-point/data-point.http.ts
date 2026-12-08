@@ -3,7 +3,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { catchError, tap, throwError } from 'rxjs';
 
-import { BASE_PATH, Configuration, DataPointResponse, DataPointsService } from '../openapi/generated';
+import { BASE_PATH, Configuration, CreatePointRequest, DataPointResponse, DataPointValueType, DataPointsService } from '../openapi/generated';
 
 /**
  * The editable subset of a data point's fields. The value is sent typed by
@@ -96,6 +96,29 @@ export class DataPointHttpService {
       }),
       catchError((error: HttpErrorResponse) => {
         this.handleError(error, 'Failed to save point');
+        return throwError(() => error);
+      })
+    );
+  }
+
+  /**
+   * Create a data point in group `groupId` with `name` and `valueType` (no
+   * initial value); the server answers with the created point (including
+   * its server-assigned id).
+   * POST /api/data-points
+   */
+  createPoint(groupId: number, name: string, valueType: DataPointValueType): Observable<DataPointResponse> {
+    this._saving.set(true);
+    this._error.set(null);
+
+    const createPointRequest: CreatePointRequest = { name, groupId, valueType };
+    return this.dataPointsApi.apiDataPointsPost({ createPointRequest }).pipe(
+      tap(point => {
+        this._point.set(point);
+        this._saving.set(false);
+      }),
+      catchError((error: HttpErrorResponse) => {
+        this.handleError(error, 'Failed to create point');
         return throwError(() => error);
       })
     );

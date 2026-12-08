@@ -295,6 +295,93 @@ describe('StateDirectory', () => {
     expect(component.pointListReloadTick()).toBe(0);
   });
 
+  it('adds a point via the dialog, then reloads the point list', async () => {
+    createComponent();
+    httpMock.expectOne('/api/point-groups').flush(FOREST);
+    await fixture.whenStable();
+
+    component.onNodeClicked({ id: 2, name: 'Child', isExpanded: false });
+    fixture.detectChanges();
+    httpMock.expectOne('/api/point-groups/2/points').flush([]);
+    httpMock.expectOne('/api/point-groups/2/path').flush('Root/Child');
+
+    // dialog confirms with a name and a value type
+    dialogSpy.open.and.returnValue({
+      afterClosed: () => of({ name: 'temp', valueType: 'numeric' }),
+    } as MatDialogRef<unknown>);
+
+    const adding = component.openAddPointDialog();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+
+    // POST /api/data-points carries the dialog's fields and the group id
+    const addReq = httpMock.expectOne(
+      (req) => req.method === 'POST' && req.url === '/api/data-points',
+    );
+    expect(addReq.request.body).toEqual({ name: 'temp', groupId: 2, valueType: 'numeric' });
+    addReq.flush({ id: 9, name: 'temp', groupId: 2, valueType: 'numeric' });
+
+    await adding;
+    // the bumped reload tick re-fetches the point list
+    fixture.detectChanges();
+    httpMock.expectOne('/api/point-groups/2/points').flush([]);
+    await fixture.whenStable();
+
+    expect(component.addingPoint()).toBeFalse();
+    expect(component.panelError()).toBeNull();
+    // the created point shows up in the list via the reload tick
+    expect(component.pointListReloadTick()).toBe(1);
+  });
+
+  it('does not add a point when the dialog is dismissed', async () => {
+    createComponent();
+    httpMock.expectOne('/api/point-groups').flush(FOREST);
+    await fixture.whenStable();
+
+    component.onNodeClicked({ id: 2, name: 'Child', isExpanded: false });
+    fixture.detectChanges();
+    httpMock.expectOne('/api/point-groups/2/points').flush([]);
+    httpMock.expectOne('/api/point-groups/2/path').flush('Root/Child');
+
+    dialogSpy.open.and.returnValue({
+      afterClosed: () => of(undefined),
+    } as MatDialogRef<unknown>);
+
+    await component.openAddPointDialog();
+
+    expect(component.addingPoint()).toBeFalse();
+    expect(component.pointListReloadTick()).toBe(0);
+    // dismissed dialog issues no POST
+    httpMock.verify();
+  });
+
+  it('shows a panel error when adding a point fails', async () => {
+    createComponent();
+    httpMock.expectOne('/api/point-groups').flush(FOREST);
+    await fixture.whenStable();
+
+    component.onNodeClicked({ id: 2, name: 'Child', isExpanded: false });
+    fixture.detectChanges();
+    httpMock.expectOne('/api/point-groups/2/points').flush([]);
+    httpMock.expectOne('/api/point-groups/2/path').flush('Root/Child');
+
+    dialogSpy.open.and.returnValue({
+      afterClosed: () => of({ name: 'temp', valueType: 'numeric' }),
+    } as MatDialogRef<unknown>);
+
+    const adding = component.openAddPointDialog();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    httpMock
+      .expectOne((req) => req.method === 'POST' && req.url === '/api/data-points')
+      .flush('Server error', { status: 500, statusText: 'Internal Server Error' });
+    await adding;
+    fixture.detectChanges();
+
+    expect(component.panelError()).toBe('Failed to create point');
+    expect(component.addingPoint()).toBeFalse();
+    // failed add does not bump the point-list reload
+    expect(component.pointListReloadTick()).toBe(0);
+  });
+
   it('deletes the confirmed group with its subtree and clears the selection when it was deleted', async () => {
     createComponent();
     httpMock.expectOne('/api/point-groups').flush(FOREST);

@@ -25,6 +25,9 @@
           <button mat-stroked-button (click)="subscribe()" [disabled]="subscribing()">
             {{ subscribing() ? 'Subscribing…' : 'Subscribe' }}
           </button>
+          <button mat-stroked-button (click)="openAddPointDialog()" [disabled]="addingPoint()">
+            {{ addingPoint() ? 'Adding…' : 'Add Point' }}
+          </button>
           <button mat-stroked-button (click)="toggleLive()" [class.live-on]="live()">
             {{ liveButtonLabel() }}
           </button>

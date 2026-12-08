@@ -1,8 +1,8 @@
 import { Injectable, signal, inject } from '@angular/core';
 import { NodeData } from '@geosense-plus/lib-ui';
 import { firstValueFrom } from 'rxjs';
-import { StateDirectoryHttpService } from '../api';
-import type { ApplyTemplateRequest, PointGroup, PointGroupSubscription, UpdateGroupRequest } from '../api/openapi/generated';
+import { DataPointHttpService, StateDirectoryHttpService } from '../api';
+import type { ApplyTemplateRequest, DataPointResponse, DataPointValueType, PointGroup, PointGroupSubscription, UpdateGroupRequest } from '../api/openapi/generated';
 
 /**
  * Id of the group to root the tree at. `null` omits the id and the server
@@ -56,6 +56,7 @@ function toNodeData(group: PointGroup, expandedIds: ReadonlySet<number>): NodeDa
 })
 export class StateDirectoryService {
   private httpService = inject(StateDirectoryHttpService);
+  private dataPointHttpService = inject(DataPointHttpService);
 
   private treeData : NodeData[] = [];
   private isLoaded = signal(false);
@@ -228,6 +229,15 @@ export class StateDirectoryService {
    */
   async applyTemplate(id: number, request: ApplyTemplateRequest): Promise<PointGroup[]> {
     return firstValueFrom(this.httpService.applyTemplate(id, request));
+  }
+
+  /**
+   * Create a data point (name + value type, no initial value) in group
+   * `groupId`; resolves with the created point (server-assigned id).
+   * POST /api/data-points
+   */
+  createPoint(groupId: number, name: string, valueType: DataPointValueType): Promise<DataPointResponse> {
+    return firstValueFrom(this.dataPointHttpService.createPoint(groupId, name, valueType));
   }
 
   clearData(): void {
