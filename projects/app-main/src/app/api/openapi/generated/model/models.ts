@@ -21,5 +21,6 @@ export * from './point-group-subscription';
 export * from './point-group-template';
 export * from './point-model-ofdouble';
 export * from './point-model-ofdouble-fields-value';
+export * from './update-group-request';
 export * from './update-point-request';
 export * from './update-template-request';

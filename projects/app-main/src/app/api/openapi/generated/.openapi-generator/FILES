@@ -39,6 +39,7 @@ model/point-group-template.ts
 model/point-group.ts
 model/point-model-ofdouble-fields-value.ts
 model/point-model-ofdouble.ts
+model/update-group-request.ts
 model/update-point-request.ts
 model/update-template-request.ts
 param.ts
