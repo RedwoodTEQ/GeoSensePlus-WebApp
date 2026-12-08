@@ -3,7 +3,7 @@ import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { catchError, tap, throwError } from 'rxjs';
 
-import { AddGroupRequest, ApplyTemplateRequest, BASE_PATH, Configuration, PointGroup, PointGroupSubscription, PointGroupsService } from '../openapi/generated';
+import { AddGroupRequest, ApplyTemplateRequest, BASE_PATH, Configuration, PointGroup, PointGroupSubscription, PointGroupsService, UpdateGroupRequest } from '../openapi/generated';
 
 /**
  * Façade over the generated OpenAPI `PointGroupsService`.
@@ -156,6 +156,25 @@ export class StateDirectoryHttpService {
       .pipe(
         catchError((error: HttpErrorResponse) => {
           this.handleError(error, 'Failed to delete group');
+          return throwError(() => error);
+        }),
+      );
+  }
+
+  /**
+   * Rename the group; the server answers with the updated group. The
+   * request carries the new `name` and `description: null` — the backend
+   * preserves the stored description when it receives null.
+   * PUT /api/point-groups/{id}
+   */
+  updateGroup(id: number, request: UpdateGroupRequest): Observable<PointGroup> {
+    this._error.set(null);
+
+    return this.pointGroupsApi
+      .apiPointGroupsIdPut({ id, updateGroupRequest: request })
+      .pipe(
+        catchError((error: HttpErrorResponse) => {
+          this.handleError(error, 'Failed to update group');
           return throwError(() => error);
         }),
       );

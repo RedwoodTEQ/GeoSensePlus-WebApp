@@ -2,7 +2,7 @@ import { Injectable, signal, inject } from '@angular/core';
 import { NodeData } from '@geosense-plus/lib-ui';
 import { firstValueFrom } from 'rxjs';
 import { StateDirectoryHttpService } from '../api';
-import type { ApplyTemplateRequest, PointGroup, PointGroupSubscription } from '../api/openapi/generated';
+import type { ApplyTemplateRequest, PointGroup, PointGroupSubscription, UpdateGroupRequest } from '../api/openapi/generated';
 
 /**
  * Id of the group to root the tree at. `null` omits the id and the server
@@ -191,6 +191,16 @@ export class StateDirectoryService {
    */
   async deleteGroup(id: number, deleteWithChildren: boolean): Promise<void> {
     await firstValueFrom(this.httpService.deleteGroup(id, deleteWithChildren));
+    await this.refreshData();
+  }
+
+  /**
+   * Rename the group on the server (PUT /api/point-groups/{id}; the
+   * backend preserves the stored description when `description` arrives
+   * as null) — then re-fetch the tree.
+   */
+  async updateGroup(id: number, request: UpdateGroupRequest): Promise<void> {
+    await firstValueFrom(this.httpService.updateGroup(id, request));
     await this.refreshData();
   }
 

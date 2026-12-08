@@ -352,6 +352,64 @@ describe('StateDirectory', () => {
     // afterEach's httpMock.verify() asserts no DELETE was issued
   });
 
+  it('renames the prompted group, refreshes the tree and follows it in the right pane', async () => {
+    createComponent();
+    httpMock.expectOne('/api/point-groups').flush(FOREST);
+    await fixture.whenStable();
+
+    component.onNodeClicked({ id: 2, name: 'Child', isExpanded: false });
+    fixture.detectChanges();
+    httpMock.expectOne('/api/point-groups/2/points').flush([]);
+    httpMock.expectOne('/api/point-groups/2/path').flush('Root/Child');
+
+    spyOn(window, 'prompt').and.returnValue('Renamed');
+    component.onMenuAction({ node: { id: 2, name: 'Child', isExpanded: false }, action: 'rename' });
+    expect(window.prompt).toHaveBeenCalledWith('Rename group "Child"', 'Child');
+
+    // let the handler's promise reach the HTTP call, then answer the PUT
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    httpMock
+      .expectOne((req) => req.method === 'PUT' && req.url === '/api/point-groups/2')
+      .flush({ id: 2, name: 'Renamed', parentId: 1, description: null });
+
+    // updateGroup() re-fetches the tree, then the pane re-loads its path
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    httpMock.expectOne('/api/point-groups').flush(FOREST);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    httpMock.expectOne('/api/point-groups/2/path').flush('Root/Renamed');
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    // the renamed node was selected: signal name and server path both follow
+    expect(component.selectedNode()?.name).toBe('Renamed');
+    expect(component.path()).toBe('Root/Renamed');
+    expect(component.panelError()).toBeNull();
+  });
+
+  it('does not rename when the prompt is dismissed, blank or unchanged', async () => {
+    createComponent();
+    httpMock.expectOne('/api/point-groups').flush(FOREST);
+    await fixture.whenStable();
+
+    const promptSpy = spyOn(window, 'prompt');
+
+    promptSpy.and.returnValue(null);  // dismissed
+    component.onMenuAction({ node: { id: 2, name: 'Child', isExpanded: false }, action: 'rename' });
+    await new Promise((resolve) => setTimeout(resolve, 0));
+
+    promptSpy.and.returnValue('   ');  // blank
+    component.onMenuAction({ node: { id: 2, name: 'Child', isExpanded: false }, action: 'rename' });
+    await new Promise((resolve) => setTimeout(resolve, 0));
+
+    promptSpy.and.returnValue('Child');  // unchanged
+    component.onMenuAction({ node: { id: 2, name: 'Child', isExpanded: false }, action: 'rename' });
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    fixture.detectChanges();
+
+    expect(promptSpy).toHaveBeenCalledTimes(3);
+    // afterEach's httpMock.verify() asserts no PUT was issued
+  });
+
   describe('live point values (data-points hub)', () => {
     /** Create the page, select a group and answer all of its initial requests. */
     async function openWithSelectedGroup(): Promise<void> {

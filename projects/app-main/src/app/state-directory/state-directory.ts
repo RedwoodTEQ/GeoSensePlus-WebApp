@@ -235,7 +235,7 @@ export class StateDirectory implements AfterViewInit, OnDestroy {
         void this.deleteGroupUnder(event.node);
         break;
       case 'rename':
-        window.alert('not implemented yet');
+        void this.renameGroupUnder(event.node);
         break;
     }
   }
@@ -267,6 +267,33 @@ export class StateDirectory implements AfterViewInit, OnDestroy {
       // (e.g. a tree-refresh failure) surfaces here
       console.error('[state-directory] delete failed:', err);
       this.panelError.set('Failed to delete group');
+    }
+  }
+
+  /** prompt (raw js) for a new name, then PUT it to the group and refresh the tree */
+  private async renameGroupUnder(node: NodeData): Promise<void> {
+    const name = window.prompt(`Rename group "${node.name}"`, node.name);
+    if (name === null) return;  // dismissed
+    const trimmed = name.trim();
+    if (trimmed === '' || trimmed === node.name) return;  // nothing to change
+
+    try {
+      // description: null — the backend preserves the stored description
+      await this.service.updateGroup(node.id, { name: trimmed, description: null });
+      this.tree1?.reloadData(this.service.getTreeData());
+
+      // ids survive a rename: when the renamed node is the selected one the
+      // right pane must follow (its name in the signal and the server path)
+      const selected = this.selectedNode();
+      if (selected?.id === node.id) {
+        this.selectedNode.set({ ...selected, name: trimmed });
+        void this.loadPath(node.id);
+      }
+    } catch (err) {
+      // HTTP errors are already logged by the HTTP façade; anything else
+      // (e.g. a tree-refresh failure) surfaces here
+      console.error('[state-directory] rename failed:', err);
+      this.panelError.set('Failed to rename group');
     }
   }
 
