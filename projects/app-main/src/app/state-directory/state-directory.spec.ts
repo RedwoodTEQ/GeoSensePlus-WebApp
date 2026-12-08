@@ -295,6 +295,69 @@ describe('StateDirectory', () => {
     expect(component.pointListReloadTick()).toBe(0);
   });
 
+  it('saves a node as a template via the dialog', async () => {
+    createComponent();
+    httpMock.expectOne('/api/point-groups').flush(FOREST);
+    await fixture.whenStable();
+
+    // the right-clicked node is the target, independent of the selection
+    dialogSpy.open.and.returnValue({
+      afterClosed: () => of({ name: 'pump-line' }),
+    } as MatDialogRef<unknown>);
+
+    component.onMenuAction({ node: { id: 2, name: 'Child', isExpanded: false }, action: 'save-as-template' });
+
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    const saveReq = httpMock.expectOne(
+      (req) => req.method === 'POST' && req.url === '/api/point-groups/2/save-as-template',
+    );
+    expect(saveReq.request.body).toEqual({ name: 'pump-line' });
+    saveReq.flush({ id: 7, name: 'pump-line' });
+
+    await new Promise((resolve) => setTimeout(resolve, 0));
+
+    expect(component.savingTemplate()).toBeFalse();
+    expect(component.panelError()).toBeNull();
+    // templates live outside the tree: only the tree load ran, no re-fetch
+    httpMock.verify();
+  });
+
+  it('does not save a template when the dialog is dismissed', async () => {
+    createComponent();
+    httpMock.expectOne('/api/point-groups').flush(FOREST);
+    await fixture.whenStable();
+
+    dialogSpy.open.and.returnValue({
+      afterClosed: () => of(undefined),
+    } as MatDialogRef<unknown>);
+
+    await component.openSaveAsTemplateDialog({ id: 2, name: 'Child', isExpanded: false });
+
+    expect(component.savingTemplate()).toBeFalse();
+    // dismissed dialog issues no POST
+    httpMock.verify();
+  });
+
+  it('shows a panel error when saving as template fails', async () => {
+    createComponent();
+    httpMock.expectOne('/api/point-groups').flush(FOREST);
+    await fixture.whenStable();
+
+    dialogSpy.open.and.returnValue({
+      afterClosed: () => of({ name: 'pump-line' }),
+    } as MatDialogRef<unknown>);
+
+    const saving = component.openSaveAsTemplateDialog({ id: 2, name: 'Child', isExpanded: false });
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    httpMock
+      .expectOne((req) => req.method === 'POST' && req.url === '/api/point-groups/2/save-as-template')
+      .flush('Server error', { status: 500, statusText: 'Internal Server Error' });
+    await saving;
+
+    expect(component.panelError()).toBe('Failed to save group as template');
+    expect(component.savingTemplate()).toBeFalse();
+  });
+
   it('adds a point via the dialog, then reloads the point list', async () => {
     createComponent();
     httpMock.expectOne('/api/point-groups').flush(FOREST);

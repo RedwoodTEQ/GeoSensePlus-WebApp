@@ -7,6 +7,7 @@ import { VerticalSplit, NestedTree1, NodeData, TreeMenuEvent, TreeMenuItem } fro
 import { StateDirectoryService } from './state-directory.service';
 import { ApplyTemplateDialog, ApplyTemplateSelection } from './apply-template-dialog';
 import { AddPointDialog, AddPointSelection } from './add-point-dialog';
+import { SaveAsTemplateDialog, SaveAsTemplateSelection } from './save-as-template-dialog';
 import { PointList } from '../point-list/point-list';
 import { DataPointUpdatesHubService } from '../api/data-point-updates/data-point-updates.hub';
 import type { PointGroupSubscription } from '../api/openapi/generated';
@@ -30,10 +31,11 @@ export class StateDirectory implements AfterViewInit, OnDestroy {
 
   /** items of the tree's node context menu, bound to lib-nested-tree1 */
   readonly treeMenuItems: TreeMenuItem[] = [
-    { action: 'add',             label: 'Add Group' },
-    { action: 'delete',          label: 'Delete Group' },
-    { action: 'rename',          label: 'Rename Group' },
-    { action: 'apply-template',  label: 'Apply Template' },
+    { action: 'add',              label: 'Add Group' },
+    { action: 'delete',           label: 'Delete Group' },
+    { action: 'rename',           label: 'Rename Group' },
+    { action: 'apply-template',   label: 'Apply Template' },
+    { action: 'save-as-template', label: 'Save as template' },
   ];
 
   // the node clicked in the tree; the right pane lists its points
@@ -66,6 +68,8 @@ export class StateDirectory implements AfterViewInit, OnDestroy {
   });
   /** template application in flight (disables the Apply Template button) */
   readonly applying = signal(false);
+  /** template saving in flight (blocks a re-entrant Save-as-template) */
+  readonly savingTemplate = signal(false);
   /** point creation in flight (disables the Add Point button) */
   readonly addingPoint = signal(false);
   /** bump to make app-point-list re-fetch its points */
@@ -232,6 +236,39 @@ export class StateDirectory implements AfterViewInit, OnDestroy {
     }
   }
 
+  /**
+   * Open the save-as-template dialog for `node` and save the group's whole
+   * sub-tree as a template under the picked name. The tree does not change
+   * (templates live outside it), so nothing is reloaded.
+   */
+  async openSaveAsTemplateDialog(node: NodeData): Promise<void> {
+    if (this.savingTemplate()) return;
+
+    const dialogRef = this.dialog.open<
+      SaveAsTemplateDialog,
+      { groupName?: string },
+      SaveAsTemplateSelection | undefined
+    >(SaveAsTemplateDialog, {
+      autoFocus: 'first-tabbable',
+      data: { groupName: node.name },
+    });
+
+    const selection = await firstValueFrom(dialogRef.afterClosed());
+    if (!selection) return;
+
+    this.savingTemplate.set(true);
+    this.panelError.set(null);
+    try {
+      await this.service.saveAsTemplate(node.id, { name: selection.name });
+      console.log('[state-directory] saved as template:', selection.name);
+    } catch {
+      // already logged by the HTTP façade
+      this.panelError.set('Failed to save group as template');
+    } finally {
+      this.savingTemplate.set(false);
+    }
+  }
+
   onExpandedChanged(data: {id: number, expand: boolean} ) {
     console.log('expansion data: ', data);
     this.service.setExpended(data.id, data.expand);
@@ -276,6 +313,9 @@ export class StateDirectory implements AfterViewInit, OnDestroy {
         break;
       case 'apply-template':
         void this.openApplyTemplateDialog(event.node);
+        break;
+      case 'save-as-template':
+        void this.openSaveAsTemplateDialog(event.node);
         break;
       case 'delete':
         void this.deleteGroupUnder(event.node);

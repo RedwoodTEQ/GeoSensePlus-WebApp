@@ -25,7 +25,7 @@ export interface NodeData {
 }
 
 /** actions offered by the node context menu */
-export type TreeMenuAction = 'add' | 'delete' | 'rename' | 'apply-template';
+export type TreeMenuAction = 'add' | 'delete' | 'rename' | 'apply-template' | 'save-as-template';
 
 /** one item of the node context menu */
 export interface TreeMenuItem {

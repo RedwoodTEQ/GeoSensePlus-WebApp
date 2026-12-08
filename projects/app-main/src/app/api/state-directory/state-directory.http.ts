@@ -3,7 +3,7 @@ import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { catchError, tap, throwError } from 'rxjs';
 
-import { AddGroupRequest, ApplyTemplateRequest, BASE_PATH, Configuration, PointGroup, PointGroupSubscription, PointGroupsService, UpdateGroupRequest } from '../openapi/generated';
+import { AddGroupRequest, ApplyTemplateRequest, BASE_PATH, Configuration, PointGroup, PointGroupSubscription, PointGroupTemplate, PointGroupsService, SaveAsTemplateRequest, UpdateGroupRequest } from '../openapi/generated';
 
 /**
  * Façade over the generated OpenAPI `PointGroupsService`.
@@ -138,6 +138,24 @@ export class StateDirectoryHttpService {
       .pipe(
         catchError((error: HttpErrorResponse) => {
           this.handleError(error, 'Failed to apply template');
+          return throwError(() => error);
+        }),
+      );
+  }
+
+  /**
+   * Save the group as a point-group template named `request.name`; the
+   * server answers with the created template.
+   * POST /api/point-groups/{id}/save-as-template
+   */
+  saveAsTemplate(id: number, request: SaveAsTemplateRequest): Observable<PointGroupTemplate> {
+    this._error.set(null);
+
+    return this.pointGroupsApi
+      .apiPointGroupsIdSaveAsTemplatePost({ id, saveAsTemplateRequest: request })
+      .pipe(
+        catchError((error: HttpErrorResponse) => {
+          this.handleError(error, 'Failed to save group as template');
           return throwError(() => error);
         }),
       );
