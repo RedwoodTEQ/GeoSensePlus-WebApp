@@ -75,10 +75,6 @@ export class StateDirectoryService {
     return this.treeData;
   }
 
-  getRandomInteger(min: number, max: number): number {
-    return Math.floor(Math.random() * (max - min + 1)) + min;
-  }
-
   /**
    * Load the tree from the API — GET /api/point-groups/{ROOT_GROUP_ID},
    * or GET /api/point-groups when it is null (every root group tree) —
@@ -160,21 +156,12 @@ export class StateDirectoryService {
     updateNode(this.treeData);
   }
 
-  updateName(): void {
-    const currentData = this.treeData;
-    if (currentData.length > 0) {
-      currentData[0].name = `update1-${this.getRandomInteger(0,999)}`;
-      if(currentData[0].children){
-        currentData[0].children[0].name = `update2-${this.getRandomInteger(0,999)}`;
-      }
-    }
-  }
-
   /**
    * Create a new group on the server (POST /api/point-groups) under
-   * `parentId`, then re-fetch the tree so it reflects the server-assigned id.
+   * `parentId` (or as a root group when it is null), then re-fetch the
+   * tree so it reflects the server-assigned id.
    */
-  async addGroup(name: string, parentId: number): Promise<void> {
+  async addGroup(name: string, parentId: number | null): Promise<void> {
     await firstValueFrom(this.httpService.addGroup({ name, parentId }));
     await this.refreshData();
   }

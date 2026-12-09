@@ -8,6 +8,7 @@ import { StateDirectoryService } from './state-directory.service';
 import { ApplyTemplateDialog, ApplyTemplateSelection } from './apply-template-dialog';
 import { AddPointDialog, AddPointSelection } from './add-point-dialog';
 import { SaveAsTemplateDialog, SaveAsTemplateSelection } from './save-as-template-dialog';
+import { NewRootDialog, NewRootSelection } from './new-root-dialog';
 import { PointList } from '../point-list/point-list';
 import { DataPointUpdatesHubService } from '../api/data-point-updates/data-point-updates.hub';
 import type { PointGroupSubscription } from '../api/openapi/generated';
@@ -183,7 +184,7 @@ export class StateDirectory implements AfterViewInit, OnDestroy {
         ...(selection.number !== undefined ? { number: selection.number } : {}),
       });
       // the tree and the selected group's points both changed server-side
-      await this.refresh();
+      await this.reload();
       this.pointListReloadTick.update(v => v + 1);
     } catch {
       // already logged by the HTTP façade
@@ -293,16 +294,27 @@ export class StateDirectory implements AfterViewInit, OnDestroy {
     }
   }
 
-  updateName(){
-    this.service.updateName();
-    this.tree1?.detectChanges();
-  }
+  /** POST a new root group to the server, then reload the tree. */
+  async newRoot(): Promise<void> {
+    const dialogRef = this.dialog.open<
+      NewRootDialog,
+      { groupName?: string },
+      NewRootSelection | undefined
+    >(NewRootDialog, {
+      autoFocus: 'first-tabbable',
+    });
 
-  /** POST a new group to the server under the first root, then refresh the tree. */
-  async addNodes(): Promise<void> {
-    const parentId = this.service.getTreeData()[0]?.id ?? 1;
-    await this.service.addGroup(`group-${this.service.getRandomInteger(0, 999)}`, parentId);
-    this.tree1?.setData(this.service.getTreeData());
+    const selection = await firstValueFrom(dialogRef.afterClosed());
+    if (!selection) return;
+
+    try {
+      // parentId: null — the backend places the group at the root level
+      await this.service.addGroup(selection.name, null);
+      await this.reload();
+    } catch {
+      // already logged by the HTTP façade
+      this.panelError.set('Failed to create root group');
+    }
   }
 
   /** context-menu action picked on a tree node */
@@ -391,7 +403,7 @@ export class StateDirectory implements AfterViewInit, OnDestroy {
   }
 
   // re-fetch the tree from the server and push it into the tree component
-  async refresh(): Promise<void> {
+  async reload(): Promise<void> {
     await this.service.refreshData();
     this.tree1?.reloadData(this.service.getTreeData());
   }

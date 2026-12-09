@@ -1,9 +1,8 @@
 <div class="vertical-split-container">
 <lib-vertical-split storageKey="state-directory">
   <div left-pane>
-    <button mat-stroked-button (click)="updateName()">update name</button>
-    <button mat-stroked-button (click)="addNodes()">add nodes</button>
-    <button mat-stroked-button (click)="refresh()">refresh (from server)</button>
+    <button mat-stroked-button (click)="newRoot()">New Root</button>
+    <button mat-stroked-button (click)="reload()">Reload</button>
     <lib-nested-tree1 #tree1 [menuItems]="treeMenuItems" (nodeClicked)="onNodeClicked($event)" (expandedChanged)="onExpandedChanged($event)" (menuAction)="onMenuAction($event)"></lib-nested-tree1>
   </div>
   <div right-pane class="point-pane">
