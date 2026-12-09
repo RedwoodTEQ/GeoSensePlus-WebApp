@@ -23,32 +23,8 @@
   background-color: #cfe2ff;
 }
 
-// context menu shown at the cursor when a node is right-clicked.
-// The CDK overlay places it in its own container (attached to <body>) and keeps it
-// inside the viewport, so no positioning is needed here.
-.tree-context-menu {
-  min-width: 160px;
-  padding: 4px 0;
-  background: #fff;
-  border: 1px solid rgba(0, 0, 0, 0.15);
-  border-radius: 4px;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
-
-  .tree-context-menu__item {
-    display: block;
-    width: 100%;
-    padding: 6px 16px;
-    border: none;
-    background: none;
-    text-align: left;
-    font: inherit;
-    cursor: pointer;
-
-    &:hover {
-      background-color: #e9eaeba6;   // same as .mat-tree-node:hover
-    }
-  }
-}
+// the node context menu's look lives in the shared
+// lib-cdk-context-menu1 (cdk-context-menu1.scss)
 
 
 @mixin debug-lines($margin_value) {   // for_debugging

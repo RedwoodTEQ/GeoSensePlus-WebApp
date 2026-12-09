@@ -79,7 +79,7 @@ describe('NestedTree1', () => {
 
   describe('context menu', () => {
     /** the menu is rendered by the CDK overlay in <body>, not inside the component */
-    const menuEl = () => document.querySelector<HTMLElement>('.tree-context-menu');
+    const menuEl = () => document.querySelector<HTMLElement>('.cdk-context-menu1');
     const menuText = () => menuEl()?.innerText ?? '';
 
     /** right-click a tree row (by node id) at viewport coordinates (100, 100) */
@@ -92,7 +92,7 @@ describe('NestedTree1', () => {
     }
 
     function clickMenuItem(label: string) {
-      const item = Array.from(menuEl()!.querySelectorAll<HTMLElement>('.tree-context-menu__item'))
+      const item = Array.from(menuEl()!.querySelectorAll<HTMLElement>('.cdk-context-menu1__item'))
         .find((el) => el.innerText.trim() === label);
       expect(item).withContext(`menu item "${label}"`).toBeDefined();
       item!.click();
@@ -133,7 +133,7 @@ describe('NestedTree1', () => {
       await fixture.whenStable();
       await rightClick(2, 120, 140);
 
-      expect(document.querySelectorAll('.tree-context-menu').length).toBe(1);
+      expect(document.querySelectorAll('.cdk-context-menu1').length).toBe(1);
       expect(menuEl()!.getBoundingClientRect().left).toBe(122);
     });
 

@@ -1,22 +1,29 @@
 import { Component, effect, inject, input } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
+import { CdkMenuModule } from '@angular/cdk/menu';
 import { MatTableModule } from '@angular/material/table';
+import { MatSnackBar } from '@angular/material/snack-bar';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { firstValueFrom } from 'rxjs';
 
+import { ContextMenuItem, CdkContextMenu1 } from '@geosense-plus/lib-ui';
+import { DataPointResponse } from '../api/openapi/generated';
 import { DataPointUpdatesHubService } from '../api/data-point-updates/data-point-updates.hub';
 import { PointListHttpService } from '../api/point-list/point-list.http';
 
+type PointMenuAction = 'copy-path';
+
 @Component({
   selector: 'app-point-list',
-  imports: [ MatTableModule, DatePipe, RouterLink ],
+  imports: [ MatTableModule, CdkMenuModule, CdkContextMenu1, DatePipe, RouterLink ],
   templateUrl: './point-list.html',
-  styleUrl: './point-list.scss'
+  styleUrl: './point-list.scss',
 })
 export class PointList {
   private readonly api = inject(PointListHttpService);
   private readonly hub = inject(DataPointUpdatesHubService);
+  private readonly snackBar = inject(MatSnackBar);
 
   /** id of the tree node (point group) whose points should be listed */
   readonly groupId = input.required<number>();
@@ -35,6 +42,52 @@ export class PointList {
   readonly hasError = this.api.hasError;
 
   readonly displayedColumns = ['id', 'name', 'description', 'valueType', 'value', 'createdAt', 'updatedAt'];
+
+  // --- point-row context menu (right click -> Copy path) ---
+
+  readonly contextMenuItems: ContextMenuItem<PointMenuAction>[] = [
+    { action: 'copy-path', label: 'Copy path' },
+  ];
+
+  /** the row that was right-clicked last; the copy target */
+  private targetPoint: DataPointResponse | null = null;
+
+  /**
+   * The CDK context-menu trigger (cdkContextMenuTriggerFor) on the rows opens
+   * the menu at the cursor and keeps it inside the viewport; this only
+   * records which point it was opened for. It runs before the menu content
+   * is rendered. (The row is captured through this event, not
+   * cdkContextMenuTriggerData: the CDK trigger builds its TemplatePortal once
+   * and reuses it, so that context is not refreshed on later opens.) Never
+   * cleared on close: re-right-clicking the same row only repositions the
+   * menu and does not re-emit the opened event.
+   */
+  onContextMenuOpened(row: DataPointResponse): void {
+    this.targetPoint = row;
+  }
+
+  /** callback for the shared menu (a bare method reference would lose `this`) */
+  readonly menuPicked = (action: PointMenuAction) => this.onMenuAction(action);
+
+  onMenuAction(action: PointMenuAction): void {
+    if (action === 'copy-path') void this.copyPath();
+  }
+
+  /** Fetch the targeted point's path and put it on the clipboard. */
+  async copyPath(): Promise<void> {
+    const point = this.targetPoint;
+    if (!point) return;
+
+    try {
+      // Number(): the generated model's id is an int-or-string anyOf artifact
+      const path = await firstValueFrom(this.api.getPointPath(Number(point.id)));
+      await navigator.clipboard.writeText(path);
+      this.snackBar.open('Path copied', undefined, { duration: 2000 });
+    } catch {
+      // fetch or clipboard failure: same feedback, already logged
+      this.snackBar.open('Failed to copy path', undefined, { duration: 3000 });
+    }
+  }
 
   constructor() {
     // (re)load whenever the selected group changes or the parent bumps the

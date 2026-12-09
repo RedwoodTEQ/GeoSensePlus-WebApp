@@ -4,7 +4,7 @@ import { Observable } from 'rxjs';
 import { catchError, tap, throwError } from 'rxjs';
 
 import { PointUpdate } from '../data-point-updates/data-point-updates.hub';
-import { BASE_PATH, Configuration, DataPointResponse, PointGroupsService } from '../openapi/generated';
+import { BASE_PATH, Configuration, DataPointResponse, DataPointsService, PointGroupsService } from '../openapi/generated';
 
 /**
  * Overlay one pushed update onto the loaded list. Returns the same array
@@ -51,6 +51,7 @@ function patchPoint(points: DataPointResponse[], update: PointUpdate): DataPoint
 })
 export class PointListHttpService {
   private readonly pointGroupsApi = inject(PointGroupsService);
+  private readonly dataPointsApi = inject(DataPointsService);
   private readonly configuration = inject(Configuration, { optional: true });
   private readonly basePathToken = inject(BASE_PATH, { optional: true });
 
@@ -90,6 +91,23 @@ export class PointListHttpService {
         this.handleError(error, 'Failed to load points');
         return throwError(() => error);
       })
+    );
+  }
+
+  /**
+   * The point's full path from its group root (e.g. "site/area/line/temp").
+   * GET /api/data-points/{id}/path
+   *
+   * Errors are only logged, not set on the list-level error signal: this
+   * call serves the copy-path context menu, and failing it must not blank
+   * out the point table.
+   */
+  getPointPath(id: number): Observable<string> {
+    return this.dataPointsApi.apiDataPointsIdPathGet({ id }).pipe(
+      catchError((error: HttpErrorResponse) => {
+        console.error('HTTP Error: Failed to load point path', error);
+        return throwError(() => error);
+      }),
     );
   }
 

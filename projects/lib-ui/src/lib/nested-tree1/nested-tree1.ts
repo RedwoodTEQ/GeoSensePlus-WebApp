@@ -16,6 +16,7 @@ import {MatButtonModule} from '@angular/material/button';
 import {DragDropModule } from '@angular/cdk/drag-drop';
 import {CdkMenuModule} from '@angular/cdk/menu';
 import {CommonModule} from '@angular/common';
+import {CdkContextMenu1} from '../cdk-context-menu1/cdk-context-menu1';
 
 export interface NodeData {
   id: number;
@@ -43,10 +44,11 @@ export interface TreeMenuEvent {
   selector: 'lib-nested-tree1',
   imports: [
     MatTreeModule,
-    MatButtonModule, 
-    MatIconModule, 
+    MatButtonModule,
+    MatIconModule,
     DragDropModule,
     CdkMenuModule,
+    CdkContextMenu1,
     CommonModule    // _note: for json pipe
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -106,6 +108,9 @@ export class NestedTree1 {
       this.menuAction.emit({node, action});
     }
   }
+
+  /** the shared menu's itemPick callback (a bare method reference would lose `this`) */
+  readonly menuPicked = (action: TreeMenuAction) => this.onMenuItemClicked(action);
 
   expandedChanged = output<{id: number, expand: boolean}>();
   onExpandedChange(nodeId: number, expanded: boolean) {

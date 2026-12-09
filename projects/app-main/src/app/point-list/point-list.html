@@ -45,6 +45,19 @@
     <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
     <tr mat-row *matRowDef="let row; columns: displayedColumns;"
         [routerLink]="['/data-point', row.id]"
+        [cdkContextMenuTriggerFor]="pointContextMenu"
+        (cdkContextMenuOpened)="onContextMenuOpened(row)"
         class="point-row"></tr>
   </table>
+
+  <!-- Right-click menu on the point rows, rendered by the CDK overlay at the cursor.
+    The trigger and overlay handle what used to be hand-rolled here:
+    - position: the menu's top-left is the cursor point (+2px), clamped into the viewport.
+    - closing: outside click / outside right-click / Escape; no backdrop, so the page
+      (row hover, right-click) stays interactive while the menu is open.
+    The row it was opened for is recorded by (cdkContextMenuOpened) — the CDK trigger
+    builds its TemplatePortal once, so cdkContextMenuTriggerData would go stale. -->
+  <ng-template #pointContextMenu>
+    <lib-cdk-context-menu1 [items]="contextMenuItems" [itemPick]="menuPicked" />
+  </ng-template>
 }

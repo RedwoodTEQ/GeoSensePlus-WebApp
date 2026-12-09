@@ -1,0 +1,8 @@
+<div class="cdk-context-menu1" cdkMenu>
+  @for (item of items(); track item.action) {
+    <button type="button" cdkMenuItem class="cdk-context-menu1__item"
+            (click)="pick(item.action)">
+      {{ item.label }}
+    </button>
+  }
+</div>

@@ -84,7 +84,7 @@
 
 <!-- _note:
   Based on the CDK menu (CdkContextMenuTrigger), shown at the cursor when a node is
-  right-clicked.
+  right-clicked. The shared lib-cdk-context-menu1 renders the items.
 
   The trigger and the CDK overlay handle everything that used to be hand-rolled here:
   - position: the menu's top-left corner is the cursor point (plus a 2px offset), and
@@ -99,12 +99,5 @@
   The items come from the [menuItems] input (defaults: Add/Delete/Rename Group).
 -->
 <ng-template #contextMenuTemplate>
-  <div class="tree-context-menu" cdkMenu>
-    @for (item of menuItems(); track item.action) {
-      <button type="button" cdkMenuItem class="tree-context-menu__item"
-              (click)="onMenuItemClicked(item.action)">
-        {{ item.label }}
-      </button>
-    }
-  </div>
+  <lib-cdk-context-menu1 [items]="menuItems()" [itemPick]="menuPicked" />
 </ng-template>

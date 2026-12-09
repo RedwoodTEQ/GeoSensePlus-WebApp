@@ -2,6 +2,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { MatSnackBar } from '@angular/material/snack-bar';
 
 import { PointList } from './point-list';
 import { DataPointValueType, provideApi } from '../api/openapi/generated';
@@ -227,5 +228,146 @@ describe('PointList', () => {
     await fixture.whenStable();
     fixture.detectChanges();
     expect(component.groupId()).toBe(2);
+  });
+
+  describe('point row context menu (Copy path)', () => {
+    let snackBar: MatSnackBar;
+
+    beforeEach(() => {
+      snackBar = TestBed.inject(MatSnackBar);
+    });
+
+    /** the menu is rendered by the CDK overlay in <body>, not inside the component */
+    const menuEl = () => document.querySelector<HTMLElement>('.cdk-context-menu1');
+
+    /** Right-click the first row; the CDK trigger opens synchronously on the event. */
+    async function openContextMenu(): Promise<void> {
+      await loadPoints();
+      const row = fixture.nativeElement.querySelector('tr.mat-mdc-row');
+      row.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, button: 2, clientX: 40, clientY: 60 }));
+      fixture.detectChanges();
+      await fixture.whenStable();   // let the overlay attach and position the menu
+    }
+
+    /** Click the menu's Copy path item. */
+    function clickCopyPath(): void {
+      (document.querySelector('.cdk-context-menu1__item') as HTMLButtonElement).click();
+      fixture.detectChanges();
+    }
+
+    it('opens a context menu with a Copy path item on right-click', async () => {
+      await openContextMenu();
+
+      expect(menuEl()).not.toBeNull();
+      expect(menuEl()?.textContent).toContain('Copy path');
+      // CDK opens the menu 2px down-right of the cursor point
+      const rect = menuEl()!.getBoundingClientRect();
+      expect(rect.left).toBe(42);
+      expect(rect.top).toBe(62);
+    });
+
+    it('opens without a visible highlight on the (focused) first item', async () => {
+      await openContextMenu();
+
+      // CDK focuses the first item (keyboard nav starts there), but raw CDK
+      // menu items carry no focus styling: the focused item stays
+      // transparent (the panel's white shows through) until hovered
+      const item = menuEl()!.querySelector<HTMLElement>('.cdk-context-menu1__item')!;
+      expect(getComputedStyle(item).backgroundColor).toBe('rgba(0, 0, 0, 0)');
+      // the real focus is what makes Escape/arrow-key dismissal work
+      expect(document.activeElement).toBe(item);
+    });
+
+    it('opens with no backdrop, so the page stays interactive', async () => {
+      await openContextMenu();
+
+      // the CDK menu creates no backdrop at all — this is why the old global
+      // pointer-events:none patch in styles.scss is gone
+      expect(document.querySelector('.cdk-overlay-backdrop')).toBeNull();
+    });
+
+    it('re-targets the menu when right-clicking another row while open', async () => {
+      await openContextMenu(); // targets the first row (temperature, id 10)
+
+      const rows = fixture.nativeElement.querySelectorAll('tr.mat-mdc-row');
+      rows[1].dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, button: 2, clientX: 80, clientY: 120 }));
+      fixture.detectChanges();
+      await fixture.whenStable();
+
+      // the previous menu closed; exactly one remains, at the new cursor
+      expect(document.querySelectorAll('.cdk-context-menu1').length).toBe(1);
+      expect(menuEl()!.getBoundingClientRect().left).toBe(82);
+
+      // Copy path now targets the second row's point (humidity, id 11)
+      const writeText = spyOn(navigator.clipboard, 'writeText').and.resolveTo(undefined);
+      clickCopyPath();
+      await new Promise((resolve) => setTimeout(resolve));
+      httpMock.expectOne('/api/data-points/11/path').flush('Root/humidity');
+      await new Promise((resolve) => setTimeout(resolve));
+      await new Promise((resolve) => setTimeout(resolve));
+
+      expect(writeText).toHaveBeenCalledWith('Root/humidity');
+    });
+
+    it('closes the menu on an outside left-click', async () => {
+      await openContextMenu();
+      expect(menuEl()).not.toBeNull();
+
+      document.body.click();
+      fixture.detectChanges();
+      await fixture.whenStable();
+
+      // the CDK menu detaches synchronously (no exit animation)
+      expect(menuEl()).toBeNull();
+    });
+
+    it("copies the targeted point's path to the clipboard", async () => {
+      const writeText = spyOn(navigator.clipboard, 'writeText').and.resolveTo(undefined);
+      const openSpy = spyOn(snackBar, 'open');
+
+      await openContextMenu();
+      clickCopyPath();
+      await new Promise((resolve) => setTimeout(resolve));
+
+      const req = httpMock.expectOne('/api/data-points/10/path');
+      req.flush('Root/living-room/temperature');
+      await new Promise((resolve) => setTimeout(resolve));
+      await new Promise((resolve) => setTimeout(resolve));
+
+      expect(writeText).toHaveBeenCalledWith('Root/living-room/temperature');
+      expect(openSpy).toHaveBeenCalledWith('Path copied', undefined, jasmine.anything());
+    });
+
+    it('shows failure feedback when the path fetch fails', async () => {
+      spyOn(navigator.clipboard, 'writeText').and.resolveTo(undefined);
+      const openSpy = spyOn(snackBar, 'open');
+
+      await openContextMenu();
+      clickCopyPath();
+      await new Promise((resolve) => setTimeout(resolve));
+      httpMock
+        .expectOne('/api/data-points/10/path')
+        .flush('Server error', { status: 500, statusText: 'Internal Server Error' });
+      await new Promise((resolve) => setTimeout(resolve));
+      await new Promise((resolve) => setTimeout(resolve));
+
+      expect(openSpy).toHaveBeenCalledWith('Failed to copy path', undefined, jasmine.anything());
+      // a failed path fetch must not blank out the point table
+      expect(component.hasError()).toBeFalse();
+    });
+
+    it('shows failure feedback when the clipboard write is rejected', async () => {
+      spyOn(navigator.clipboard, 'writeText').and.rejectWith(new Error('denied'));
+      const openSpy = spyOn(snackBar, 'open');
+
+      await openContextMenu();
+      clickCopyPath();
+      await new Promise((resolve) => setTimeout(resolve));
+      httpMock.expectOne('/api/data-points/10/path').flush('Root/temperature');
+      await new Promise((resolve) => setTimeout(resolve));
+      await new Promise((resolve) => setTimeout(resolve));
+
+      expect(openSpy).toHaveBeenCalledWith('Failed to copy path', undefined, jasmine.anything());
+    });
   });
 });
